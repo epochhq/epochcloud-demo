@@ -3,7 +3,7 @@
 # emulated step, and the same file builds natively on amd64. Only the last
 # stage is the target platform, and it runs nothing: it copies. Each pinned
 # digest is a multi-platform index, so every platform can pull it.
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.4-slim@sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4 AS dependencies
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS dependencies
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile --ignore-scripts
@@ -23,14 +23,14 @@ RUN node -e 'if (process.versions.node !== require("./package.json").engines.nod
 
 # The target platform's production packages, installed by the build platform's
 # Bun. Bun names amd64 x64; no production dependency needs an install script.
-FROM --platform=$BUILDPLATFORM oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a AS production-dependencies
+FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS production-dependencies
 ARG TARGETARCH
 WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 RUN case "$TARGETARCH" in amd64) cpu=x64 ;; arm64) cpu=arm64 ;; *) echo "no Bun CPU name for $TARGETARCH" >&2; exit 1 ;; esac \
 	&& bun install --frozen-lockfile --production --ignore-scripts --cpu="$cpu" --os=linux --libc=musl
 
-FROM oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b
 WORKDIR /app
 COPY --from=builder --chown=bun:bun /app/build ./build
 COPY --from=production-dependencies --chown=bun:bun /app/node_modules ./node_modules
