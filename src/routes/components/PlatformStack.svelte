@@ -42,6 +42,7 @@
 		'Argo Rollouts',
 		'Linkerd mTLS',
 		'Prometheus + AlertManager',
+		'Node exporter (nodes + Proxmox host)',
 		'Grafana',
 		'Gatus',
 		'Alloy Collector',
