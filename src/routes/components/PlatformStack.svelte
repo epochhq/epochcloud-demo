@@ -3,6 +3,7 @@
 		'Proxmox VE + OpenTofu',
 		'Ansible (Talos + bootstrap)',
 		'Talos OS + K8s 1.36',
+		'tuppr',
 		'Karpenter',
 		'Cilium + Hubble',
 		'WireGuard Encryption',
