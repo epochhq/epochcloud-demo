@@ -83,7 +83,7 @@
             bun install --frozen-lockfile || exit 1
             echo "epochcloud-demo: Bun $(bun --version); Node $(node --version) for tooling" >&2
             echo "Local: bun run dev, bun run check, bun run test, bun run build" >&2
-            echo "Publish with deploy only after starting the existing Podman machine separately." >&2
+            echo "Merging to main ships; deploy overlays your working tree on dev (start the Podman machine first)." >&2
           '';
         };
       }) // {
