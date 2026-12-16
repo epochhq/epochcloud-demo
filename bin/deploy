@@ -5,8 +5,11 @@
 # builds THIS app's dev image on the dev machine and pushes it to the Harbor
 # `epochcloud/<image>-dev` repo, which the dev Kargo Warehouse discovers and
 # auto-promotes to the dev Stage (the image-verification policy admits it
-# per-tenant). `pnpm build` and `pnpm dev` are for LOCAL build/run; `deploy` is
-# the only command that ships an image.
+# per-tenant). It is the OPTIONAL dev overlay: a merge to the default branch is
+# what ships - the platform builds, signs and verifies it in-cluster and Kargo
+# promotes that image to dev, then by hand to staging and prod. A -dev image
+# never leaves dev, and the next merge replaces it there. `pnpm build` and
+# `pnpm dev` are for LOCAL build/run.
 #
 # It carries NO build logic: it runs the PUBLISHED slim ci-tools-build image
 # (the ci-tools binary + buildah + cosign - NOT the 1.4 GB full ci-tools the
@@ -110,7 +113,7 @@ TUF_MIRROR_URL="https://tuf.${DOMAIN}"
 
 # Image base name: explicit override, else the repo name. build-local appends the
 # -dev suffix so this dev build feeds the dev Warehouse; the CI repo is written
-# only by the in-cluster staging-promotion build.
+# only by the in-cluster build of the default branch.
 IMAGE_BASE="${EPOCHCLOUD_IMAGE_NAME:-$REPO_NAME}"
 DOCKERFILE="${EPOCHCLOUD_DOCKERFILE:-Dockerfile}"
 BUILD_CONTEXT="${EPOCHCLOUD_BUILD_CONTEXT:-.}"

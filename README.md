@@ -76,9 +76,28 @@ epochcloud/
 └── ...
 ```
 
+## How a change ships
+
+A merge to `main` is the release path; nobody builds or signs by hand.
+
+1. A pull request: the platform builds its head in-cluster into
+   `epochcloud/epochcloud-demo-pr`, signs it as the CI identity, attests
+   provenance and verifies both. It reports
+   `CI / Application Build (epochcloud-demo-pr)` and the
+   `0 - Verify (epochcloud-demo-pr)` check on the pull request; merge only
+   when they are green. Renovate's pull requests take the same path.
+2. The merge: the platform builds `main` in-cluster into
+   `epochcloud/epochcloud-demo` the same way, and Kargo auto-promotes the
+   digest to dev.
+3. Staging and prod: promote that same digest in Kargo, by hand. Neither
+   rebuilds.
+
+`deploy` (below) is optional: it overlays your working tree on dev while you
+iterate, and the next merge replaces it.
+
 ## Deploy to dev
 
-`deploy` (on PATH in the devshell) is the only command that ships an image;
+`deploy` (on PATH in the devshell) pushes your work-in-progress to dev;
 `bun run build` / `bun run dev` are local-only. It builds your WORKING TREE
 (uncommitted changes included), keyless-signs it as YOUR identity, and pushes
 the dev image. No platform checkout, no SOPS, no kubeconfig.
@@ -97,7 +116,8 @@ What happens:
    keyless signature and a SLSA provenance attestation bound to your verified
    email under this product's realm, and pushes to the Harbor dev repo.
 3. The dev Kargo Warehouse discovers the new digest and auto-promotes it to
-   the dev Stage. Pushing IS the deploy - there is no separate step.
+   the dev Stage. Pushing IS the deploy - there is no separate step. The image
+   stays in dev: staging and prod take only builds of `main`.
 
 One-time setup: a running `podman machine` and the scoped Harbor push
 credentials in a gitignored `.env` (see `.env.example`). The full signing
@@ -233,7 +253,8 @@ Without direnv, enter the shell directly with `nix develop`, or fall back to
 
 ## Deploy
 
-`deploy` is the only command that ships an image. It builds this app's dev image
+`deploy` is the optional dev overlay (a merge to `main` is what ships; see
+[How a change ships](#how-a-change-ships)). It builds this app's dev image
 on your machine, keyless-signs and SLSA-attests it, and pushes it to
 `epochcloud/<image>-dev`; the dev Kargo Warehouse auto-promotes it to the dev
 Stage. `bun run build` and `bun run dev` are local-only and never deploy.
