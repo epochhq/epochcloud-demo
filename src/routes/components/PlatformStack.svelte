@@ -17,6 +17,7 @@
 		'oauth2-proxy',
 		'Longhorn Storage',
 		'CloudNativePG',
+		'wait4x (database readiness)',
 		'Harbor Registry',
 		'Spegel (image mirror)',
 		'Argo Workflows CI',
