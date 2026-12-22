@@ -11,6 +11,7 @@ import '#lib/server/checks.js';
 import { startSnapshots } from '#lib/server/snapshot.js';
 import { authorize, SIGN_IN_ROUTES } from '#lib/server/access.js';
 import { clientAddress } from '#lib/server/http.js';
+import { SHUTDOWN_CLOSE_MS } from '#lib/limits.js';
 
 // --- Initialization (runs once on server start) ---
 
@@ -51,8 +52,15 @@ async function init() {
 	initSmtp();
 	if (!config.consumerMode) startSnapshots();
 
-	// Close the clients when the adapter announces shutdown.
+	// Close the clients when the adapter announces shutdown. A server that hangs
+	// never confirms the goodbye, and its open socket would keep this process until
+	// the kubelet kills it. The timer keeps nothing alive itself, so it fires only
+	// when something else still does.
 	process.on('sveltekit:shutdown', async () => {
+		setTimeout(() => {
+			log('warn', 'Shutdown: a connection did not close in time, ending without it');
+			process.exit(0);
+		}, SHUTDOWN_CLOSE_MS).unref();
 		await Promise.allSettled([closeRabbit(), closeValkey(), closeCnpg()]);
 	});
 
