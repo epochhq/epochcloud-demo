@@ -49,14 +49,18 @@
 					<a
 						href="https://ntfy.{domain}/{topic}"
 						target="_blank"
-						rel="noopener">ntfy.{domain}/{topic}</a
-					>, then send the test notification.
+						rel="noopener"
+					>
+						ntfy.{domain}/{topic}
+					</a>, then send the test notification.
 				</p>
 			{/if}
 			<button
 				onclick={send}
-				class="btn btn-primary btn-sm w-full">Send me a test notification</button
+				class="btn btn-primary btn-sm w-full"
 			>
+				Send me a test notification
+			</button>
 			{#if result}
 				<p
 					class="result"

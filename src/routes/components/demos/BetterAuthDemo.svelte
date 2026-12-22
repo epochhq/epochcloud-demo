@@ -72,8 +72,10 @@
 		<button
 			class="btn btn-outline btn-sm"
 			disabled={busy}
-			onclick={signOut}>Sign out</button
+			onclick={signOut}
 		>
+			Sign out
+		</button>
 	{:else if unconfirmed}
 		{@const email = account.session?.user.email ?? account.pending}
 		<p class="card-desc">
@@ -83,13 +85,17 @@
 			<button
 				class="btn btn-primary btn-sm"
 				disabled={busy}
-				onclick={() => post('/auth/resend', { email })}>Send the mail again</button
+				onclick={() => post('/auth/resend', { email })}
 			>
+				Send the mail again
+			</button>
 			<button
 				class="btn btn-ghost btn-sm"
 				disabled={busy}
-				onclick={() => (account.session ? signOut() : (account.pending = ''))}>Use another address</button
+				onclick={() => (account.session ? signOut() : (account.pending = ''))}
 			>
+				Use another address
+			</button>
 		</div>
 	{:else}
 		<p class="card-desc">Sign in to try the live demos. A new account needs its email address confirmed first.</p>
@@ -101,8 +107,10 @@
 				<span class="form-label">Sign in</span>
 				<label
 					class="input-label"
-					for="sign-in-email">Email</label
+					for="sign-in-email"
 				>
+					Email
+				</label>
 				<input
 					id="sign-in-email"
 					name="email"
@@ -113,8 +121,10 @@
 				/>
 				<label
 					class="input-label"
-					for="current-password">Password</label
+					for="current-password"
 				>
+					Password
+				</label>
 				<input
 					id="current-password"
 					name="password"
@@ -125,8 +135,10 @@
 				/>
 				<button
 					class="btn btn-primary btn-sm w-full"
-					disabled={busy}>Sign in</button
+					disabled={busy}
 				>
+					Sign in
+				</button>
 			</form>
 			<form
 				class="form-col"
@@ -135,8 +147,10 @@
 				<span class="form-label">Create an account</span>
 				<label
 					class="input-label"
-					for="sign-up-name">Name</label
+					for="sign-up-name"
 				>
+					Name
+				</label>
 				<input
 					id="sign-up-name"
 					name="name"
@@ -145,8 +159,10 @@
 				/>
 				<label
 					class="input-label"
-					for="sign-up-email">Email</label
+					for="sign-up-email"
 				>
+					Email
+				</label>
 				<input
 					id="sign-up-email"
 					name="email"
@@ -157,8 +173,10 @@
 				/>
 				<label
 					class="input-label"
-					for="new-password">Password (8 to 128 characters)</label
+					for="new-password"
 				>
+					Password (8 to 128 characters)
+				</label>
 				<input
 					id="new-password"
 					name="password"
@@ -171,8 +189,10 @@
 				/>
 				<button
 					class="btn btn-secondary btn-sm w-full"
-					disabled={busy}>Create account</button
+					disabled={busy}
 				>
+					Create account
+				</button>
 			</form>
 		</div>
 	{/if}

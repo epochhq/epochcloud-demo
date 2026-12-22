@@ -73,15 +73,19 @@
 								<button
 									class="ff-preset"
 									class:active={userId === preset}
-									onclick={() => (userId = preset)}>{preset}</button
+									onclick={() => (userId = preset)}
 								>
+									{preset}
+								</button>
 							{/each}
 						</div>
 					</div>
 					<button
 						onclick={evaluate}
-						class="btn btn-primary btn-sm w-full">Evaluate</button
+						class="btn btn-primary btn-sm w-full"
 					>
+						Evaluate
+					</button>
 					{#if evalResult}
 						<div class="ff-result-card">
 							<div class="ff-result-header">
@@ -122,15 +126,19 @@
 								<button
 									class="ff-preset"
 									class:active={allUser === preset}
-									onclick={() => (allUser = preset)}>{preset}</button
+									onclick={() => (allUser = preset)}
 								>
+									{preset}
+								</button>
 							{/each}
 						</div>
 					</div>
 					<button
 						onclick={evalAll}
-						class="btn btn-secondary btn-sm w-full">Evaluate All</button
+						class="btn btn-secondary btn-sm w-full"
 					>
+						Evaluate All
+					</button>
 					{#if allFlags}
 						<div class="ff-flags-table">
 							{#each Object.entries(allFlags) as [name, flag] (name)}

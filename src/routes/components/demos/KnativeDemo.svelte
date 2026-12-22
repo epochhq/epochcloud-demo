@@ -39,8 +39,10 @@
 			<div class="form-row">
 				<span
 					class="form-label"
-					style="white-space:nowrap">n =</span
+					style="white-space:nowrap"
 				>
+					n =
+				</span>
 				<input
 					type="number"
 					bind:value={knativeN}

@@ -28,8 +28,10 @@
 	<button
 		onclick={run}
 		class="btn btn-outline btn-sm"
-		disabled={entry.state === 'checking'}>Check Status</button
+		disabled={entry.state === 'checking'}
 	>
+		Check Status
+	</button>
 	<StatusIcon state={entry.state} />
 	<span
 		class="status-text"

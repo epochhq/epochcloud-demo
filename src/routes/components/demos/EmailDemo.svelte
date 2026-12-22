@@ -33,8 +33,10 @@
 			<p class="card-desc">The test mail goes to your own verified address, {account.session?.user.email}.</p>
 			<button
 				onclick={sendEmail}
-				class="btn btn-primary btn-sm">Send me a test email</button
+				class="btn btn-primary btn-sm"
 			>
+				Send me a test email
+			</button>
 			{#if status}
 				<p
 					class="result"
