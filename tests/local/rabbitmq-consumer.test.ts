@@ -132,7 +132,7 @@ describe('subscribes again', () => {
 // The steps of a connection, each with a broker that stops answering there. The
 // client gives up the handshake by dropping the socket. Later it says goodbye,
 // and this broker never confirms that: it ends the socket, as one that dies does,
-// or keeps it open.
+// or keeps it open until the next connection works.
 describe('tries again when the broker stops answering', () => {
 	it.each([
 		['ProtocolHeader', 'hangs'],
@@ -155,6 +155,13 @@ describe('tries again when the broker stops answering', () => {
 		await subscribedOn(1);
 		expect(failures()).toHaveLength(1);
 		expect(failures()[0]).toMatch(/ETIMEDOUT|no answer from the broker within/);
+
+		// The end of the connection it gave up must not count against the one that
+		// works. The broker's socket is gone only once the client's has ended too.
+		const { socket } = broker.connections[0]!;
+		socket.end();
+		await until(() => expect(socket.destroyed).toBe(true));
+		await subscribedOn(1);
 	});
 });
 
