@@ -8,6 +8,7 @@
 		"dev": "vp dev",
 		"build": "bun --bun vp build",
 		"preview": "vp preview",
+		"prepare": "svelte-kit sync || echo ''",
 		"check": "nix --extra-experimental-features \"nix-command flakes\" eval --offline --no-update-lock-file --raw .#runtimeConsistency && svelte-kit sync && vp check && bun run lint:svelte && bun run typecheck && bun run check:svelte",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "svelte-kit sync && vp lint . && bun run lint:svelte",

@@ -35,13 +35,15 @@
 			"description": "Keep tooling on the supported Node LTS line.",
 			"matchPackageNames": ["node"],
 			"matchFileNames": ["package.json", "flake.nix", "Dockerfile"],
-			"allowedVersions": "/^v?24\\./"
+			"allowedVersions": "/^v?24\\./",
+			"minimumReleaseAge": "14 days"
 		},
 		{
 			"description": "Keep canonical versions, runtime archives and the application image in one update.",
 			"matchPackageNames": ["bun", "node", "oven-sh/bun", "oven/bun"],
 			"matchFileNames": ["package.json", "flake.nix", "Dockerfile"],
-			"groupName": "javascript runtimes"
+			"groupName": "javascript runtimes",
+			"minimumReleaseAge": "14 days"
 		},
 		{
 			"description": "Nix installer tool updates observe the shared release waiting period.",
@@ -54,7 +56,7 @@
 			"matchJsonata": [
 				"($candidate := ($exists(newValue) ? newValue : version); $type($candidate) = 'string' ? $boolean($match($candidate, /^1\\.4\\.4(?:-slim|-alpine)?$/)) : false)"
 			],
-			"minimumReleaseAge": "0 days"
+			"minimumReleaseAge": null
 		},
 		{
 			"description": "Exact Node security release, including OpenSSL3.5.9; future versions retain the fourteen-day wait.",
@@ -62,7 +64,7 @@
 			"matchJsonata": [
 				"($candidate := ($exists(newValue) ? newValue : (datasource = 'node-version' and $type(version) = 'string' ? $replace(version, /^v/, '') : version)); $type($candidate) = 'string' ? $boolean($match($candidate, /^24\\.22\\.1(?:-trixie-slim)?$/)) : false)"
 			],
-			"minimumReleaseAge": "0 days"
+			"minimumReleaseAge": null
 		},
 		{
 			"description": "Exact SMTP address-parser security release; future versions retain the fourteen-day wait.",
@@ -70,7 +72,7 @@
 			"matchJsonata": [
 				"($candidate := ($exists(newValue) ? newValue : version); $type($candidate) = 'string' ? $boolean($match($candidate, /^10\\.1\\.4$/)) : false)"
 			],
-			"minimumReleaseAge": "0 days"
+			"minimumReleaseAge": null
 		}
 	],
 	"customManagers": [
