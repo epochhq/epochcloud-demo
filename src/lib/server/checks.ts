@@ -125,13 +125,14 @@ defineChecks([
 		// port, so a plaintext series there says nothing about the entrypoint's
 		// traffic. 503 also when the queries do not answer.
 		//
-		// The evidence only exists while requests flow, so each run also sends one
-		// real request through the public entrypoint (src/lib/server/entrypoint.ts),
-		// beside the read. The read sees what earlier runs sent: a run a scrape
-		// interval after the request finds its series, so an idle demo keeps
-		// showing the mesh. Only the first run after a start can find nothing; it
-		// says the series is on its way, and a probe the entrypoint did not answer
-		// with no series to show is a failure of the path, not an idle app.
+		// The evidence only exists while requests flow, so where the platform sets
+		// ENTRYPOINT_URL each run also sends one real request through the public
+		// entrypoint (src/lib/server/entrypoint.ts), beside the read. The read sees
+		// what earlier runs sent: a run a scrape interval after the request finds its
+		// series, so an idle demo keeps showing the mesh. Only the first run after a
+		// start can find nothing; it says the series is on its way, and a probe the
+		// entrypoint did not answer with no series to show is a failure of the path,
+		// not an idle app.
 		name: 'linkerd',
 		enabled: prometheusEnabled,
 		missing: 'Prometheus not configured',
