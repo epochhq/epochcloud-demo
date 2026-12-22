@@ -209,8 +209,7 @@ The Bun and Node archives are normal Nix file inputs with integrity in `flake.lo
 Renovate updates their URLs and regenerates that lock through native Nix tasks.
 The managed updater must allow that Nix command; the EpochCloud runner config owns
 the permission. `bun run check` verifies the canonical runtime versions against all
-locked archives offline and refuses stale locks. Updates wait fourteen days, with
-exceptions only for the explicitly pinned Bun 1.4.4 and Node 24.22.1 security fixes.
+locked archives offline and refuses stale locks. Updates wait fourteen days.
 
 The production runtime is Bun using SvelteKit's first-party `@sveltejs/adapter-bun`.
 The same emitted image serves multiple hosts; no origin is baked into the build.

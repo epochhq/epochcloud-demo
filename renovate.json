@@ -49,30 +49,6 @@
 			"description": "Nix installer tool updates observe the shared release waiting period.",
 			"matchPackageNames": ["containerbase/nix-prebuild"],
 			"minimumReleaseAge": "14 days"
-		},
-		{
-			"description": "Exact Bun compromised-key security release; future versions retain the fourteen-day wait.",
-			"matchPackageNames": ["bun", "oven/bun", "oven-sh/bun"],
-			"matchJsonata": [
-				"($candidate := ($exists(newValue) ? newValue : version); $type($candidate) = 'string' ? $boolean($match($candidate, /^1\\.4\\.4(?:-slim|-alpine)?$/)) : false)"
-			],
-			"minimumReleaseAge": null
-		},
-		{
-			"description": "Exact Node security release, including OpenSSL3.5.9; future versions retain the fourteen-day wait.",
-			"matchPackageNames": ["node"],
-			"matchJsonata": [
-				"($candidate := ($exists(newValue) ? newValue : (datasource = 'node-version' and $type(version) = 'string' ? $replace(version, /^v/, '') : version)); $type($candidate) = 'string' ? $boolean($match($candidate, /^24\\.22\\.1(?:-trixie-slim)?$/)) : false)"
-			],
-			"minimumReleaseAge": null
-		},
-		{
-			"description": "Exact SMTP address-parser security release; future versions retain the fourteen-day wait.",
-			"matchPackageNames": ["nodemailer"],
-			"matchJsonata": [
-				"($candidate := ($exists(newValue) ? newValue : version); $type($candidate) = 'string' ? $boolean($match($candidate, /^10\\.1\\.4$/)) : false)"
-			],
-			"minimumReleaseAge": null
 		}
 	],
 	"customManagers": [
