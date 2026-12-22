@@ -107,7 +107,7 @@ describe('Valkey connection options', () => {
 		expect((await connect()).enableReadyCheck).toBe(false);
 	});
 
-	it('sends no username and no prefix when the files are not set, as before the platform change', async () => {
+	it('sends no username and no prefix when the files are not set', async () => {
 		vi.stubEnv('VALKEY_PASSWORD_FILE', mount('password', 's3cret\n'));
 
 		const options = await connect();

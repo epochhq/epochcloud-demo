@@ -58,7 +58,7 @@ export const config = {
 		password: readSecret('VALKEY_PASSWORD') || '',
 		// The platform gives each environment its own ACL user and a key prefix
 		// that user may touch. Both stay empty without them: the client then
-		// logs in as `default` with no prefix, as before.
+		// logs in as `default` with no prefix.
 		username: readSecret('VALKEY_USERNAME') || '',
 		keyPrefix: readSecret('VALKEY_KEY_PREFIX') || '',
 		database: parseInt(readSecret('VALKEY_DATABASE') || '0'),
