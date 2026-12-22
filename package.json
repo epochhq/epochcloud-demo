@@ -3,7 +3,7 @@
 	"version": "0.1.0",
 	"private": true,
 	"type": "module",
-	"packageManager": "bun@1.4.5",
+	"packageManager": "bun@1.5.0",
 	"scripts": {
 		"dev": "vp dev",
 		"build": "bun --bun vp build",
@@ -50,7 +50,7 @@
 		"rate-limiter-flexible": "11.9.0"
 	},
 	"engines": {
-		"bun": "1.4.5",
+		"bun": "1.5.0",
 		"node": "24.22.3"
 	},
 	"trustedDependencies": [],

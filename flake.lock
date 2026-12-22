@@ -3,49 +3,49 @@
     "bun-aarch64-darwin": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-1etvMRzI8ITlEcOZ5kz362cy/cf2U7zdtrkcFMxoYGY=",
+        "narHash": "sha256-pAp7z9CBkKQfdmVvn/SHAmLwalTU84SaBg4FDU6Z1Ys=",
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-aarch64.zip"
       },
       "original": {
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-aarch64.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-aarch64.zip"
       }
     },
     "bun-aarch64-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-jOOllcPDNjFpvqN9VQzj9JWwQruaTpsnyDL7nOgDlIg=",
+        "narHash": "sha256-YYfU1oy7it/zL9LSiiMT+V1jISOgFcYtc2jcedppZow=",
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-aarch64.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip"
       },
       "original": {
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-aarch64.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip"
       }
     },
     "bun-x86_64-darwin": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-dDAVNoESbagS96F+hddrz3gQJrtHU3V7g0tKPQkLRKY=",
+        "narHash": "sha256-7e7z5ji3hxDUz+/OBh7nPhpoLKzoDaArDK8lqgpbTqw=",
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-x64-baseline.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-x64-baseline.zip"
       },
       "original": {
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-darwin-x64-baseline.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-x64-baseline.zip"
       }
     },
     "bun-x86_64-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-xW5L4FJi5B5hLIFXDkJwbK0GjRVYk2ynK88KLfWWvHg=",
+        "narHash": "sha256-xAg5YJnWg6TH8VZtzsIgi9HL7pb4FD6WrPqSKuJLGL4=",
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64-baseline.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip"
       },
       "original": {
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64-baseline.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip"
       }
     },
     "flake-utils": {
