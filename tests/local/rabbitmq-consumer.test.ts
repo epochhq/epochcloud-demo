@@ -161,13 +161,15 @@ describe('tries again when the broker stops answering', () => {
 // The client reads both in one go and handles the close before the code that
 // waits for the answer runs.
 describe('does not take a connection for working whose end came with the last answer', () => {
-	it.each<[string, boolean, string, () => Buffer[]]>([
-		['web pod, connection closed', false, 'QueueDeclare', () => [queueOk(), connectionClose()]],
-		['web pod, channel closed', false, 'QueueDeclare', () => [queueOk(), channelClose()]],
-		['consumer, connection closed', true, 'BasicConsume', () => [consumeOk(), connectionClose()]],
-		['consumer, channel closed', true, 'BasicConsume', () => [consumeOk(), channelClose()]],
-		['consumer, cancelled', true, 'BasicConsume', () => [consumeOk(), cancel()]]
-	])('%s', async (_what, consumerMode, step, frames) => {
+	const byConnection = 'CONNECTION-FORCED';
+	const byChannel = 'the channel or its consumer ended during setup';
+	it.each<[string, boolean, string, () => Buffer[], string]>([
+		['web pod, connection closed', false, 'QueueDeclare', () => [queueOk(), connectionClose()], byConnection],
+		['web pod, channel closed', false, 'QueueDeclare', () => [queueOk(), channelClose()], byChannel],
+		['consumer, connection closed', true, 'BasicConsume', () => [consumeOk(), connectionClose()], byConnection],
+		['consumer, channel closed', true, 'BasicConsume', () => [consumeOk(), channelClose()], byChannel],
+		['consumer, cancelled', true, 'BasicConsume', () => [consumeOk(), cancel()], byChannel]
+	])('%s', async (_what, consumerMode, step, frames, reason) => {
 		config.consumerMode = consumerMode;
 		broker.script = ({ socket }, received, index) => {
 			if (index > 0 || received !== step) return;
@@ -180,7 +182,7 @@ describe('does not take a connection for working whose end came with the last an
 			expect((await rabbit.getRabbitStatus()).connected).toBe(true);
 			expect(rabbit.isConsuming()).toBe(consumerMode);
 		});
-		expect(failures()).toEqual(['Error: the connection closed during setup']);
+		expect(failures()).toEqual([expect.stringContaining(reason)]);
 	});
 });
 
