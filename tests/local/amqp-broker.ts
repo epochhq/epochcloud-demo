@@ -11,8 +11,8 @@ const require = createRequire(import.meta.url);
 const lib = join(dirname(require.resolve('amqplib')), 'lib');
 const defs = require(join(lib, 'defs.js')) as Record<string, number> & { encodeMethod(id: number, channel: number, fields: object): Buffer };
 const { parseFrame, decodeFrame } = require(join(lib, 'frame.js')) as {
-	parseFrame(bytes: Buffer): { rest: Buffer } | false;
-	decodeFrame(frame: object): { id?: number };
+	parseFrame(this: void, bytes: Buffer): { rest: Buffer } | false;
+	decodeFrame(this: void, frame: object): { id?: number };
 };
 const names = new Map(Object.entries(defs).flatMap(([name, id]) => (typeof id === 'number' ? [[id, name] as const] : [])));
 
