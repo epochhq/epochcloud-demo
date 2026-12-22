@@ -1,309 +1,244 @@
-import { EventEmitter } from 'node:events';
-import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import { Broker, cancel, channelClose, connectionClose, consumeOk, queueOk } from './amqp-broker.js';
 
-// A fake of amqplib's callback API with opt-in recovery. connect() returns the
-// recovering object at once, as the real one does, runs the recovery `setup` on a
-// first fake connection and calls its callback after that setup succeeds. When a
-// connection closes the recovering object emits 'disconnect' and runs `setup` on
-// a new connection after a delay that starts at initialDelay and multiplies by
-// factor on each failed attempt up to maxDelay, without the jitter the real one
-// adds (lib/recovery.js), and starts over after a successful connect. Closing the
-// recovering object cancels the pending attempt, ends recovery and, if no
-// connection has succeeded yet, calls the connect callback with an error. The
-// consumer callback is kept so a test can have the broker cancel the consumer
-// (amqplib calls it with null), and closing a channel emits its close event as the
-// real one does. Callbacks run on a later microtask, as the real ones do.
-type Done<T = unknown> = (err: Error | null, result?: T) => void;
-const later = (run: () => void): void => void Promise.resolve().then(run);
+// The app's RabbitMQ client and the real amqplib, against a broker that can
+// misbehave. Whatever ends or stalls a connection, the client has to open the
+// next one, and /health may answer 200 on a consumer only while it is subscribed.
 
-class FakeChannel extends EventEmitter {
-	callback: ((msg: unknown) => void) | undefined;
-	checkQueue = vi.fn((_queue: string, done: Done) => {
-		later(() => {
-			if (!broker.queueExists) done(Object.assign(new Error('NOT_FOUND - no queue'), { code: 404 }));
-			else done(null, { messageCount: 0, consumerCount: 0 });
-		});
-	});
-	consume = vi.fn((_queue: string, callback: (msg: unknown) => void, _options: unknown, done: Done) => {
-		this.callback = callback;
-		later(() => done(null, { consumerTag: 'epochcloud-demo-consumer' }));
-	});
-	ack = vi.fn();
-	close = vi.fn((done?: Done) => {
-		this.emit('close');
-		done?.(null);
-	});
-}
+// Short waits: a stalled step costs the first, and the next attempt follows
+// within the last.
+const { config, waits, log, gauge } = vi.hoisted(() => ({
+	waits: { UPSTREAM_TIMEOUT_MS: 750, RECONNECT_INITIAL_MS: 20, RECONNECT_MAX_MS: 100 },
+	config: {
+		consumerMode: true,
+		rabbitmq: { enabled: true, host: '127.0.0.1', port: 0, username: 'u', password: 'p', vhost: 'v', queue: 'q' }
+	},
+	log: vi.fn(),
+	gauge: vi.fn()
+}));
 
-class FakeModel extends EventEmitter {
-	channels: FakeChannel[] = [];
-	errorWasUnhandled = false;
-	createConfirmChannel = vi.fn((done: Done<FakeChannel>) => {
-		if (broker.dropsDuringSetup) {
-			later(() => {
-				// An emitter throws an 'error' nobody listens for; in the real client
-				// that is an uncaught exception.
-				try {
-					this.emit('error', new Error('read ECONNRESET'));
-				} catch {
-					this.errorWasUnhandled = true;
-				}
-				done(new Error('Channel ended, no reply will be forthcoming'));
-			});
-			return;
-		}
-		const channel = new FakeChannel();
-		this.channels.push(channel);
-		later(() => done(null, channel));
-	});
-	close = vi.fn((done?: Done) => {
-		this.emit('close');
-		done?.(null);
-	});
-}
-
-type Recovery = { initialDelay: number; maxDelay: number; factor: number; setup: (model: FakeModel) => Promise<void> };
-
-const { models, connect, config, broker } = vi.hoisted(() => {
-	const models: unknown[] = [];
-	return {
-		models,
-		broker: { queueExists: true, reachable: true, dropsDuringSetup: false },
-		connect: vi.fn(),
-		config: {
-			consumerMode: true,
-			rabbitmq: { enabled: true, host: 'rabbit.test', port: 5672, username: 'u', password: 'p', vhost: 'v', queue: 'q' }
-		}
-	};
-});
-
-vi.mock('amqplib/callback_api', () => ({ default: { connect } }));
+vi.mock('#lib/limits.js', async (original) => ({ ...(await original<typeof import('../../src/lib/limits.js')>()), ...waits }));
 vi.mock('#lib/server/config.js', () => ({ config }));
-vi.mock('#lib/server/logger.js', () => ({ log: vi.fn() }));
+vi.mock('#lib/server/logger.js', () => ({ log }));
 vi.mock('#lib/server/metrics.js', () => ({
-	rabbitConnected: { set: vi.fn() },
+	rabbitConnected: { set: gauge },
 	rabbitMessagesPublished: { inc: vi.fn() },
 	rabbitMessagesConsumed: { inc: vi.fn() },
 	rabbitPublishErrors: { inc: vi.fn() }
 }));
 
-let recoveringClose: ReturnType<typeof vi.fn>;
+let broker: Broker;
+let rabbit: typeof import('../../src/lib/server/rabbitmq.js');
+let health: () => Promise<number>;
 
-beforeEach(() => {
-	vi.useFakeTimers();
+beforeEach(async () => {
 	vi.resetModules();
-	models.length = 0;
-	broker.queueExists = true;
-	broker.reachable = true;
-	broker.dropsDuringSetup = false;
+	log.mockClear();
+	gauge.mockClear();
 	config.consumerMode = true;
-	connect.mockReset().mockImplementation((_url: string, options: { recovery: Recovery }, done: Done) => {
-		const { setup, initialDelay, maxDelay, factor } = options.recovery;
-		const recovering = new EventEmitter();
-		let stopped = false;
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		let attempt = 0;
-		let connected = false;
-		let current: FakeModel | undefined;
-		const schedule = (): void => {
-			if (stopped || timer) return;
-			attempt += 1;
-			const delay = Math.min(maxDelay, initialDelay * factor ** (attempt - 1));
-			timer = setTimeout(() => {
-				timer = undefined;
-				void open();
-			}, delay);
+	broker = new Broker();
+	await broker.start();
+	config.rabbitmq.port = broker.port;
+	rabbit = await import('../../src/lib/server/rabbitmq.js');
+	const { GET } = await import('../../src/routes/health/+server.js');
+	health = async () => (await GET({} as never)).status;
+});
+
+afterEach(async () => {
+	// Not awaited: a broker that never confirms the close is one of the cases.
+	void rabbit.closeRabbit();
+	await broker.stop();
+});
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const until = (check: () => void | Promise<void>) => vi.waitFor(check, { timeout: 4_000, interval: 5 });
+const failures = () => log.mock.calls.filter(([, message]) => message === 'RabbitMQ connect failed').map(([, , fields]) => String(fields.error));
+
+/** Subscribed on connection `n`, counted from 0, and nothing connected after it. */
+const subscribedOn = (n: number) =>
+	until(async () => {
+		expect(broker.connections).toHaveLength(n + 1);
+		expect(broker.connections[n]?.received).toContain('BasicConsume');
+		expect(rabbit.isConsuming()).toBe(true);
+		expect(await health()).toBe(200);
+		expect(gauge).toHaveBeenLastCalledWith(1);
+	});
+
+const notReady = () =>
+	until(async () => {
+		expect(rabbit.isConsuming()).toBe(false);
+		expect(await health()).toBe(503);
+		expect(gauge).toHaveBeenLastCalledWith(0);
+	});
+
+it('is ready once it has subscribed, and not before', async () => {
+	expect(await health()).toBe(503);
+	await rabbit.initRabbitMQ();
+	expect(await health()).toBe(503);
+	await subscribedOn(0);
+	expect(failures()).toEqual([]);
+});
+
+it('keeps a web pod healthy without a subscription', async () => {
+	config.consumerMode = false;
+	expect(await health()).toBe(200);
+	await rabbit.initRabbitMQ();
+	await until(async () => expect((await rabbit.getRabbitStatus()).connected).toBe(true));
+	expect(broker.connections[0]?.received).not.toContain('BasicConsume');
+	expect(rabbit.isConsuming()).toBe(false);
+	expect(await health()).toBe(200);
+});
+
+describe('subscribes again', () => {
+	it.each<[string, () => unknown]>([
+		['the broker cancels the consumer and leaves the channel open', () => broker.connections[0]!.socket.write(cancel())],
+		['the broker closes the channel and leaves the connection open', () => broker.connections[0]!.socket.write(channelClose())],
+		['the broker closes the connection', () => broker.connections[0]!.socket.write(connectionClose())],
+		['the connection drops', () => broker.connections[0]!.socket.destroy()]
+	])('after %s', async (_what, happen) => {
+		await rabbit.initRabbitMQ();
+		await subscribedOn(0);
+		happen();
+		await subscribedOn(1);
+	});
+
+	it('once its queue exists again, and is not ready until then', async () => {
+		await rabbit.initRabbitMQ();
+		await subscribedOn(0);
+		broker.queueExists = false;
+		broker.connections[0]!.socket.write(cancel());
+		await notReady();
+		await until(() => expect(broker.connections.length).toBeGreaterThan(3));
+		expect(await health()).toBe(503);
+		broker.queueExists = true;
+		await until(async () => expect(await health()).toBe(200));
+	});
+
+	it('after a connection that ends during setup, which must not end the process', async () => {
+		broker.script = ({ socket }, received, index) => {
+			if (index > 0 || received !== 'ChannelOpen') return;
+			socket.destroy();
+			return true;
 		};
-		const open = async (): Promise<void> => {
-			if (stopped) return;
-			if (!broker.reachable) {
-				schedule();
-				return;
-			}
-			const model = new FakeModel();
-			models.push(model);
-			try {
-				await setup(model);
-			} catch {
-				// A failed setup closes that connection and schedules the next attempt.
-				schedule();
-				return;
-			}
-			if (stopped) return;
-			attempt = 0;
-			current = model;
-			model.on('close', () => {
-				if (current !== model) return;
-				current = undefined;
-				recovering.emit('disconnect', new Error('Connection closed'));
-				schedule();
-			});
-			if (!connected) {
-				connected = true;
-				done(null, recovering);
-			}
-		};
-		recoveringClose = vi.fn((closed?: Done) => {
-			stopped = true;
-			clearTimeout(timer);
-			timer = undefined;
-			if (!connected) {
-				connected = true;
-				done(new Error('Connection closed'));
-			}
-			current = undefined;
-			closed?.(null);
-		});
-		Object.assign(recovering, { close: recoveringClose });
-		void open();
-		return recovering;
+		await rabbit.initRabbitMQ();
+		await subscribedOn(1);
 	});
 });
 
-afterEach(() => {
-	vi.useRealTimers();
+// The steps of a connection, each with a broker that stops answering there. The
+// client gives up the handshake by dropping the socket. Later it says goodbye,
+// and this broker never confirms that: it ends the socket, as one that dies does,
+// or keeps it open.
+describe('tries again when the broker stops answering', () => {
+	it.each([
+		['ProtocolHeader', 'hangs'],
+		['ConnectionStartOk', 'hangs'],
+		['ConnectionOpen', 'hangs'],
+		['ChannelOpen', 'hangs'],
+		['ConfirmSelect', 'hangs'],
+		['QueueDeclare', 'hangs'],
+		['QueueDeclare', 'dies'],
+		['BasicConsume', 'hangs']
+	])('at %s and %s', async (step, then) => {
+		let stalled = false;
+		broker.script = ({ socket }, received, index) => {
+			if (index > 0) return;
+			stalled ||= received === step;
+			if (stalled && then === 'dies' && received === 'ConnectionClose') socket.end();
+			return stalled;
+		};
+		await rabbit.initRabbitMQ();
+		await subscribedOn(1);
+		expect(failures()).toHaveLength(1);
+		expect(failures()[0]).toMatch(/ETIMEDOUT|no answer from the broker within/);
+	});
 });
 
-const modelOf = (n: number): FakeModel => {
-	const model = models[n] as FakeModel | undefined;
-	if (!model) throw new Error(`no connection ${n}`);
-	return model;
-};
-const channelOf = (n: number): FakeChannel => {
-	const channel = modelOf(n).channels[0];
-	if (!channel) throw new Error(`connection ${n} opened no channel`);
-	return channel;
-};
-
-const load = async () => {
-	const rabbit = await import('../../src/lib/server/rabbitmq.js');
-	const health = await import('../../src/routes/health/+server.js');
-	return { rabbit, health: () => health.GET({} as never) };
-};
-
-it('connects through amqplib recovery and subscribes in its setup', async () => {
-	const { rabbit, health } = await load();
-	expect(rabbit.isConsuming()).toBe(false);
-	expect((await health()).status).toBe(503);
-	await rabbit.initRabbitMQ();
-	await vi.advanceTimersByTimeAsync(0);
-	expect(connect.mock.calls[0]?.[1]).toMatchObject({ recovery: { initialDelay: 1000, maxDelay: 30000 } });
-	expect(channelOf(0).consume).toHaveBeenCalledTimes(1);
-	expect(rabbit.isConsuming()).toBe(true);
-	expect((await health()).status).toBe(200);
+// The client reads both in one go and handles the close before the code that
+// waits for the answer runs.
+describe('does not take a connection for working whose end came with the last answer', () => {
+	it.each<[string, boolean, string, () => Buffer[]]>([
+		['web pod, connection closed', false, 'QueueDeclare', () => [queueOk(), connectionClose()]],
+		['web pod, channel closed', false, 'QueueDeclare', () => [queueOk(), channelClose()]],
+		['consumer, connection closed', true, 'BasicConsume', () => [consumeOk(), connectionClose()]],
+		['consumer, channel closed', true, 'BasicConsume', () => [consumeOk(), channelClose()]],
+		['consumer, cancelled', true, 'BasicConsume', () => [consumeOk(), cancel()]]
+	])('%s', async (_what, consumerMode, step, frames) => {
+		config.consumerMode = consumerMode;
+		broker.script = ({ socket }, received, index) => {
+			if (index > 0 || received !== step) return;
+			socket.write(Buffer.concat(frames()));
+			return true;
+		};
+		await rabbit.initRabbitMQ();
+		await until(async () => {
+			expect(broker.connections).toHaveLength(2);
+			expect((await rabbit.getRabbitStatus()).connected).toBe(true);
+			expect(rabbit.isConsuming()).toBe(consumerMode);
+		});
+		expect(failures()).toEqual(['Error: the connection closed during setup']);
+	});
 });
 
-it('subscribes again after the broker cancels the consumer on a channel that stays open', async () => {
-	const { rabbit, health } = await load();
-	await rabbit.initRabbitMQ();
-	await vi.advanceTimersByTimeAsync(0);
-	const first = channelOf(0);
-	first.callback?.(null);
-	await vi.advanceTimersByTimeAsync(0);
-	expect(rabbit.isConsuming()).toBe(false);
-	expect(first.close).toHaveBeenCalledTimes(1);
-	expect(modelOf(0).close).toHaveBeenCalledTimes(1);
-	expect((await health()).status).toBe(503);
-	await vi.advanceTimersByTimeAsync(1000);
-	expect(models).toHaveLength(2);
-	expect(channelOf(1).consume).toHaveBeenCalledTimes(1);
-	expect(rabbit.isConsuming()).toBe(true);
-	expect((await health()).status).toBe(200);
+describe('logs why an attempt failed', () => {
+	it('when the broker is not there', async () => {
+		await broker.stop();
+		await rabbit.initRabbitMQ();
+		await until(() => expect(failures().length).toBeGreaterThan(2));
+		expect(failures()[0]).toContain('ECONNREFUSED');
+	});
+
+	it('when the broker refuses the login', async () => {
+		broker.script = ({ socket }, received) => {
+			if (received !== 'ConnectionStartOk') return;
+			socket.write(connectionClose(403, 'ACCESS_REFUSED'));
+			return true;
+		};
+		await rabbit.initRabbitMQ();
+		await until(() => expect(failures().length).toBeGreaterThan(2));
+		expect(failures()[0]).toContain('ACCESS_REFUSED');
+	});
+
+	it('when the queue is missing', async () => {
+		broker.queueExists = false;
+		await rabbit.initRabbitMQ();
+		await until(() => expect(failures().length).toBeGreaterThan(2));
+		expect(failures()[0]).toContain('NOT_FOUND');
+	});
 });
 
-it('subscribes again after the connection drops', async () => {
-	const { rabbit } = await load();
-	await rabbit.initRabbitMQ();
-	await vi.advanceTimersByTimeAsync(0);
-	modelOf(0).emit('close');
-	await vi.advanceTimersByTimeAsync(0);
-	expect(rabbit.isConsuming()).toBe(false);
-	await vi.advanceTimersByTimeAsync(1000);
-	expect(channelOf(1).consume).toHaveBeenCalledTimes(1);
-	expect(rabbit.isConsuming()).toBe(true);
-});
+describe('on shutdown', () => {
+	it('says goodbye to the broker and stays away', async () => {
+		await rabbit.initRabbitMQ();
+		await subscribedOn(0);
+		await rabbit.closeRabbit();
+		expect(broker.connections[0]?.received).toContain('ConnectionClose');
+		expect(rabbit.isConsuming()).toBe(false);
+		await pause(3 * waits.RECONNECT_MAX_MS);
+		expect(broker.connections).toHaveLength(1);
+	});
 
-it('stays unhealthy while its queue is missing and subscribes when it exists again', async () => {
-	const { rabbit, health } = await load();
-	await rabbit.initRabbitMQ();
-	await vi.advanceTimersByTimeAsync(0);
-	// The queue is deleted: the broker cancels the consumer, and the next
-	// connection's checkQueue finds no queue.
-	broker.queueExists = false;
-	channelOf(0).callback?.(null);
-	await vi.advanceTimersByTimeAsync(1000);
-	expect(models).toHaveLength(2);
-	expect(channelOf(1).consume).not.toHaveBeenCalled();
-	expect(rabbit.isConsuming()).toBe(false);
-	expect((await health()).status).toBe(503);
-	broker.queueExists = true;
-	// The second failed attempt waits twice the initial delay.
-	await vi.advanceTimersByTimeAsync(2000);
-	expect(models).toHaveLength(3);
-	expect(channelOf(2).consume).toHaveBeenCalledTimes(1);
-	expect(rabbit.isConsuming()).toBe(true);
-	expect((await health()).status).toBe(200);
-});
+	it('stops trying to reach a broker that was never there', async () => {
+		await broker.stop();
+		await rabbit.initRabbitMQ();
+		await until(() => expect(failures().length).toBeGreaterThan(1));
+		await rabbit.closeRabbit();
+		await broker.start();
+		await pause(3 * waits.RECONNECT_MAX_MS);
+		expect(broker.connections).toHaveLength(0);
+	});
 
-it('closes the recovering connection on shutdown', async () => {
-	const { rabbit } = await load();
-	await rabbit.initRabbitMQ();
-	await vi.advanceTimersByTimeAsync(0);
-	await rabbit.closeRabbit();
-	expect(recoveringClose).toHaveBeenCalledTimes(1);
-	expect(rabbit.isConsuming()).toBe(false);
-});
-
-it('survives a connection error during setup and subscribes on the next connection', async () => {
-	broker.dropsDuringSetup = true;
-	const { rabbit, health } = await load();
-	await rabbit.initRabbitMQ();
-	await vi.advanceTimersByTimeAsync(0);
-	expect(models).toHaveLength(1);
-	expect(modelOf(0).errorWasUnhandled).toBe(false);
-	expect(rabbit.isConsuming()).toBe(false);
-	expect((await health()).status).toBe(503);
-	broker.dropsDuringSetup = false;
-	await vi.advanceTimersByTimeAsync(1000);
-	expect(models).toHaveLength(2);
-	expect(rabbit.isConsuming()).toBe(true);
-	expect((await health()).status).toBe(200);
-});
-
-it('stops reconnecting when shutdown comes before the first connection', async () => {
-	broker.reachable = false;
-	const { rabbit } = await load();
-	await rabbit.initRabbitMQ();
-	// The broker is unreachable: attempts follow after 1 s, then 2 s.
-	await vi.advanceTimersByTimeAsync(0);
-	expect(vi.getTimerCount()).toBe(1);
-	await rabbit.closeRabbit();
-	expect(recoveringClose).toHaveBeenCalledTimes(1);
-	// Nothing is left waiting, so the process can end, and the broker coming back
-	// later is not connected to.
-	expect(vi.getTimerCount()).toBe(0);
-	broker.reachable = true;
-	await vi.advanceTimersByTimeAsync(60_000);
-	expect(models).toHaveLength(0);
-	expect(rabbit.isConsuming()).toBe(false);
-});
-
-it('stops reconnecting when shutdown comes while the first setup keeps failing', async () => {
-	broker.queueExists = false;
-	const { rabbit } = await load();
-	await rabbit.initRabbitMQ();
-	await vi.advanceTimersByTimeAsync(1000);
-	expect(models).toHaveLength(2);
-	await rabbit.closeRabbit();
-	expect(vi.getTimerCount()).toBe(0);
-	broker.queueExists = true;
-	await vi.advanceTimersByTimeAsync(60_000);
-	expect(models).toHaveLength(2);
-	expect(rabbit.isConsuming()).toBe(false);
-});
-
-it('keeps a web pod healthy without a consumer', async () => {
-	config.consumerMode = false;
-	const { health } = await load();
-	expect((await health()).status).toBe(200);
+	it('stops trying while the setup keeps failing', async () => {
+		broker.queueExists = false;
+		await rabbit.initRabbitMQ();
+		await until(() => expect(failures().length).toBeGreaterThan(1));
+		await rabbit.closeRabbit();
+		// An attempt that was under way when the shutdown came still ends.
+		await pause(waits.UPSTREAM_TIMEOUT_MS);
+		const attempts = broker.connections.length;
+		broker.queueExists = true;
+		await pause(3 * waits.RECONNECT_MAX_MS);
+		expect(broker.connections).toHaveLength(attempts);
+		expect(rabbit.isConsuming()).toBe(false);
+	});
 });

@@ -26,6 +26,10 @@ export const MAIL_DEADLINE_MS = 3_000;
 /** Longest the broker may take to confirm a published message. */
 export const PUBLISH_CONFIRM_MS = 3_000;
 
+/** The first wait before another attempt to reach the broker; each failure doubles it, up to the second. */
+export const RECONNECT_INITIAL_MS = 1_000;
+export const RECONNECT_MAX_MS = 30_000;
+
 /** Longest a whole status check (all of its upstream calls) may take. */
 export const STATUS_TIMEOUT_MS = 5_000;
 

@@ -8,7 +8,7 @@ import amqplib, {
 	type Options
 } from 'amqplib/callback_api';
 import { config } from './config.js';
-import { PUBLISH_CONFIRM_MS, UPSTREAM_TIMEOUT_MS } from '../limits.js';
+import { PUBLISH_CONFIRM_MS, RECONNECT_INITIAL_MS, RECONNECT_MAX_MS, UPSTREAM_TIMEOUT_MS } from '../limits.js';
 import { withDeadline } from './http.js';
 import { log } from './logger.js';
 import { rabbitConnected, rabbitMessagesPublished, rabbitMessagesConsumed, rabbitPublishErrors } from './metrics.js';
@@ -19,24 +19,17 @@ import { rabbitConnected, rabbitMessagesPublished, rabbitMessagesConsumed, rabbi
 // whether or not a connection has succeeded yet (the promise API returns it only
 // after the first success).
 let connection: RecoveringConnection | null = null;
+// The channel of a connection whose setup finished, and null at all other times.
 let channel: ConfirmChannel | null = null;
-let consuming = false;
-const RECONNECT_INITIAL_MS = 1000;
-const RECONNECT_MAX_MS = 30000;
 const PUBLISH_CONFIRM_TIMEOUT_MS = PUBLISH_CONFIRM_MS;
 const BROKER_PROBE_TIMEOUT_MS = 2000;
 
 const consumedMessages: Array<{ message: string; timestamp: string }> = [];
 const MAX_CONSUMED = 10;
 
-// close() on an amqplib channel or connection throws when it is already closing.
-function closeQuietly(target: { close(done?: (err: Error) => void): void }): void {
-	try {
-		target.close(() => {});
-	} catch {
-		// Already closed or closing: nothing left to close.
-	}
-}
+// amqplib waits for a reply as long as the connection lives, and a broker can keep
+// the connection up without answering.
+const answer = <T>(reply: Promise<T>): Promise<T> => withDeadline(reply, UPSTREAM_TIMEOUT_MS, 'the broker');
 
 function checkQueue(ch: ConfirmChannel): Promise<Replies.AssertQueue> {
 	const check = ch.checkQueue.bind(ch) as (queue: string, done: (err: Error | null, ok: Replies.AssertQueue) => void) => void;
@@ -52,34 +45,44 @@ function getUrl(): string {
 // Runs on every successful connection, the first and each recovery: it opens the
 // confirm channel and, in consumer mode, subscribes on it. A consumer lives on
 // its channel, so every new connection needs its own subscription. A throw here
-// closes the connection and recovery tries again after its delay.
+// makes recovery try again after its delay.
 async function setup(model: Connection): Promise<void> {
 	// amqplib listens for the connection's errors only once setup has finished, and
 	// an 'error' event nobody listens for ends the process. The call that the lost
 	// connection fails below reports it.
 	model.on('error', () => {});
 
+	let ended = false;
+	// Ends this connection once any part of it is gone: recovery watches only the
+	// connection, and opens the next one when it closes or when setup throws. After
+	// a throw amqplib closes the connection itself and waits for the broker to
+	// confirm that, which a broker that hangs or dies never does. It does not wait
+	// for a connection that is closing already, so the close is sent from here.
+	const end = (): void => {
+		if (ended) return;
+		ended = true;
+		channel = null;
+		rabbitConnected.set(0);
+		try {
+			model.close(() => {});
+		} catch {
+			// Closed or closing already.
+		}
+	};
+
 	try {
 		// Confirm channel: the broker acks every publish, so publishMessage
 		// can distinguish delivered from dropped instead of fire-and-forget.
 		const open = model.createConfirmChannel.bind(model) as (done: (err: Error | null, ch: ConfirmChannel) => void) => void;
-		const ch = await promisify(open)();
+		const ch = await answer(promisify(open)());
 
 		ch.on('error', (err) => {
 			log('error', 'RabbitMQ channel error', { error: String(err) });
 		});
 
-		// A channel can die while the connection stays up (a failed queue op
-		// closes only the channel, and so does a cancelled consumer). Close the
-		// connection: recovery opens a new one and runs setup again.
-		ch.on('close', () => {
-			if (channel === ch) {
-				consuming = false;
-				channel = null;
-				rabbitConnected.set(0);
-				closeQuietly(model);
-			}
-		});
+		// A channel closes with its connection, and also on its own while the
+		// connection stays up: a failed queue operation closes only the channel.
+		ch.on('close', end);
 
 		// checkQueue, not assertQueue: the queue is owned by the
 		// rabbitmq.com Topology Operator (a Queue CR in the app's chart).
@@ -88,18 +91,18 @@ async function setup(model: Connection): Promise<void> {
 		// the type-mismatch fails the channel with PRECONDITION_FAILED.
 		// checkQueue only verifies existence; the operator stays the
 		// single source of truth for queue type / durability / args.
-		await withDeadline(checkQueue(ch), UPSTREAM_TIMEOUT_MS, 'the broker');
+		await answer(checkQueue(ch));
+
+		if (config.consumerMode) await startConsumer(ch, end);
+
+		// The broker's last answer and its close can arrive together, and the close is
+		// handled first. amqplib sees a close only after setup, so report this one.
+		if (ended) throw new Error('the connection closed during setup');
 		channel = ch;
-
-		if (config.consumerMode) await startConsumer(ch);
-
 		rabbitConnected.set(1);
 		log('info', 'RabbitMQ connected', { host: config.rabbitmq.host });
 	} catch (err) {
-		log('error', 'RabbitMQ connect failed', { error: String(err) });
-		rabbitConnected.set(0);
-		consuming = false;
-		channel = null;
+		end();
 		throw err;
 	}
 }
@@ -109,35 +112,39 @@ export async function initRabbitMQ(): Promise<void> {
 		log('info', 'RabbitMQ disabled (RABBITMQ_HOST not set)');
 		return;
 	}
-	// The callback runs once: on the first successful connect, or with an error
-	// when closeRabbit() ends recovery before that. The server starts meanwhile.
-	const recovering = amqplib.connect(getUrl(), { recovery: { initialDelay: RECONNECT_INITIAL_MS, maxDelay: RECONNECT_MAX_MS, factor: 2, setup } }, (err) => {
-		if (err && connection) log('error', 'RabbitMQ recovery gave up', { error: String(err) });
-	});
+	const recovering = amqplib.connect(
+		getUrl(),
+		{
+			// Bounds the TCP connect and the AMQP handshake. amqplib sets no limit of its
+			// own, and the mesh proxy accepts a connection for a broker that is not there.
+			timeout: UPSTREAM_TIMEOUT_MS,
+			recovery: { initialDelay: RECONNECT_INITIAL_MS, maxDelay: RECONNECT_MAX_MS, factor: 2, setup }
+		},
+		// The first connection needs nothing here: setup runs on every one of them.
+		() => {}
+	);
 	connection = recovering;
+	// Every attempt that gave no working connection: refused, timed out, login
+	// denied, or a setup that threw.
+	recovering.on('connect-failed', (err) => {
+		log('error', 'RabbitMQ connect failed', { error: String(err) });
+	});
 	recovering.on('error', (err) => {
 		log('error', 'RabbitMQ connection error', { error: String(err) });
-		rabbitConnected.set(0);
 	});
 	recovering.on('disconnect', (err) => {
 		log('warn', 'RabbitMQ connection lost, recovering', { error: String(err) });
-		rabbitConnected.set(0);
-		consuming = false;
-		channel = null;
 	});
 }
 
-async function startConsumer(ch: ConfirmChannel): Promise<void> {
+async function startConsumer(ch: ConfirmChannel, end: () => void): Promise<void> {
 	const onMessage = (msg: ConsumeMessage | null): void => {
 		if (!msg) {
 			// RabbitMQ cancelled this consumer (its queue was deleted or
-			// recreated). The channel stays open and recovery watches only the
-			// connection, so nothing would subscribe again and the pod would sit
-			// Ready with no consumer. End the channel: its close handler closes
-			// the connection and recovery runs setup on a new one.
-			consuming = false;
+			// recreated). The channel stays open, so without a new connection
+			// nothing would subscribe again.
 			log('warn', 'RabbitMQ cancelled the consumer, reconnecting', { queue: config.rabbitmq.queue });
-			closeQuietly(ch);
+			end();
 			return;
 		}
 		const content = msg.content.toString();
@@ -160,15 +167,13 @@ async function startConsumer(ch: ConfirmChannel): Promise<void> {
 		options: Options.Consume,
 		done: (err: Error | null, ok: Replies.Consume) => void
 	) => void;
-	await promisify(consume)(config.rabbitmq.queue, onMessage, { noAck: false, consumerTag: 'epochcloud-demo-consumer' });
-
-	consuming = true;
+	await answer(promisify(consume)(config.rabbitmq.queue, onMessage, { noAck: false, consumerTag: 'epochcloud-demo-consumer' }));
 	log('info', 'RabbitMQ consumer started', { queue: config.rabbitmq.queue });
 }
 
-/** Whether a consumer is subscribed on the live channel. */
+/** Whether this pod's consumer is subscribed: in consumer mode setup finishes only with a subscription. */
 export function isConsuming(): boolean {
-	return consuming;
+	return config.consumerMode && channel !== null;
 }
 
 export async function publishMessage(message: string): Promise<void> {
@@ -233,7 +238,7 @@ export async function getQueueInfo() {
 	if (!channel) {
 		throw new Error('RabbitMQ not connected');
 	}
-	const info = await withDeadline(checkQueue(channel), UPSTREAM_TIMEOUT_MS, 'the broker');
+	const info = await answer(checkQueue(channel));
 	return {
 		messageCount: info.messageCount,
 		consumerCount: info.consumerCount
@@ -249,6 +254,5 @@ export async function closeRabbit(): Promise<void> {
 	const conn = connection;
 	connection = null;
 	channel = null;
-	consuming = false;
 	if (conn) await new Promise<void>((resolve) => conn.close(() => resolve()));
 }

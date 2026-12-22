@@ -267,7 +267,7 @@ checks every route module against it.
 | Path                                  | Method    | Access    | Description                                                      |
 | ------------------------------------- | --------- | --------- | ---------------------------------------------------------------- |
 | `/`                                   | GET       | anonymous | Landing page                                                     |
-| `/health`                             | GET       | anonymous | Liveness and readiness (always 200)                              |
+| `/health`                             | GET       | anonymous | Probes: 200; on a consumer pod 503 while it has no subscription  |
 | `/version`                            | GET       | anonymous | Build info JSON                                                  |
 | `/robots.txt`                         | GET       | anonymous | Crawler policy                                                   |
 | `/metrics`                            | GET       | anonymous | Prometheus scrape endpoint; the chart does not route it publicly |
