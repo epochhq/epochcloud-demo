@@ -35,7 +35,7 @@
 			"description": "Keep tooling on the supported Node LTS line.",
 			"matchPackageNames": ["node"],
 			"matchFileNames": ["package.json", "flake.nix", "Dockerfile"],
-			"allowedVersions": "/^v?24\\./",
+			"allowedVersions": "/^v?26\\./",
 			"minimumReleaseAge": "14 days"
 		},
 		{

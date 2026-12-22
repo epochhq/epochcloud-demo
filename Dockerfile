@@ -8,13 +8,14 @@ WORKDIR /app
 COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile --ignore-scripts
 
-FROM --platform=$BUILDPLATFORM node:24.22.3-trixie-slim@sha256:4d00acb4bcc42c454c4eb801526f7ad7f772ea3bd4fd168c5cc2e384abcbb9d4 AS node-tooling
+FROM --platform=$BUILDPLATFORM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS node-tooling
 
 FROM dependencies AS builder
 COPY --from=node-tooling /usr/local/bin/node /usr/local/bin/node
 USER root
-# The build reads git metadata without a per-commit dependency-layer cache key.
-RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+# Node's Linux binary links libatomic, which the Bun image does not carry. The
+# build reads git metadata without a per-commit dependency-layer cache key.
+RUN apt-get update && apt-get install -y --no-install-recommends git libatomic1 && rm -rf /var/lib/apt/lists/*
 COPY . .
 # Lint, type check and tests run in the build, so an image on either lane cannot
 # exist for a tree that fails them. A client hook is not a gate.

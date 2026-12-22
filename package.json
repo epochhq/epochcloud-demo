@@ -51,7 +51,7 @@
 	},
 	"engines": {
 		"bun": "1.5.0",
-		"node": "24.22.3"
+		"node": "26.15.1"
 	},
 	"trustedDependencies": [],
 	"catalog": {

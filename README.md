@@ -219,7 +219,7 @@ only set header overrides when the proxy overwrites them. Cross-origin form
 requests remain subject to SvelteKit's default CSRF checks.
 Its preload verifies the actual Bun version against `package.json` before loading
 the generated server, so changing only the container's runtime pin fails startup.
-Node 24 runs supported development, TypeScript/JavaScript lint and Svelte formatting tools.
+Node 26 runs supported development, TypeScript/JavaScript lint and Svelte formatting tools.
 Production builds run Vite+ under Bun as required by the adapter.
 Server regression tests run Vite+ under Bun. Svelte component lint retains the existing ESLint rules because the
 target Vite+ linter does not enforce them; `bun run check` runs both scopes.
