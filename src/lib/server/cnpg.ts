@@ -8,6 +8,7 @@ import { withDeadline } from './http.js';
 const { Pool } = pg;
 
 let pool: pg.Pool | null = null;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
 // One row per item in the demo CRUD table. `created_at` is the source
 // of truth for ordering; `environment` is captured at insert time so
@@ -97,23 +98,22 @@ export async function initCnpg(): Promise<void> {
 		return;
 	}
 
-	// Background retry loop - handles the cold-start race where the
-	// CNPG Cluster is provisioning but not yet Ready when this pod
-	// boots. Fire-and-forget; CRUD operations check `schemaReady`
-	// independently.
-	void (async () => {
-		let delayMs = 1000;
-		while (!schemaReady) {
-			await new Promise((r) => setTimeout(r, delayMs));
-			if (await tryConnectAndEnsureSchema()) {
-				log('info', 'CNPG connected (after retry)', {
-					environment: config.environment
-				});
-				return;
-			}
-			delayMs = Math.min(delayMs * 2, 30_000);
+	retryLater(1000);
+}
+
+// Background retries - handle the cold-start race where the CNPG Cluster is
+// provisioning but not yet Ready when this pod boots. CRUD operations check
+// `schemaReady` independently. They end when closeCnpg() takes the pool away:
+// a pending retry would keep a stopping process alive.
+function retryLater(delayMs: number): void {
+	if (!pool) return;
+	retryTimer = setTimeout(async () => {
+		if (await tryConnectAndEnsureSchema()) {
+			log('info', 'CNPG connected (after retry)', { environment: config.environment });
+			return;
 		}
-	})();
+		retryLater(Math.min(delayMs * 2, 30_000));
+	}, delayMs);
 }
 
 // CRUD operations call this defensively - the schema may have
@@ -165,7 +165,10 @@ async function getCnpgStatusUnbounded(): Promise<{ items: number }> {
 }
 
 export async function closeCnpg(): Promise<void> {
-	await pool?.end().catch(() => {});
+	const closing = pool;
+	pool = null;
+	clearTimeout(retryTimer);
+	await closing?.end().catch(() => {});
 }
 
 // The whole database part of one request, connecting and the schema re-check
