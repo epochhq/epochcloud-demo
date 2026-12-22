@@ -61,7 +61,6 @@
 		'Tempo Traces',
 		'OpenTelemetry (OTLP)',
 		'ntfy Notifications',
-		'alertmanager-ntfy',
 		'Goldilocks VPA',
 		'HPA Autoscaling',
 		'KEDA Scaling',
