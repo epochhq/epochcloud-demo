@@ -79,13 +79,5 @@ export default [
 			'@typescript-eslint/no-explicit-any': 'off',
 			'no-unused-vars': 'off'
 		}
-	},
-
-	// Project-wide stylistic rules
-	{
-		files: ['**/*.{ts,tsx,js,svelte}'],
-		rules: {
-			semi: ['error', 'always']
-		}
 	}
 ];

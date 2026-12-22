@@ -38,11 +38,7 @@
 				Send me a test email
 			</button>
 			{#if status}
-				<p
-					class="result"
-					class:ok={!isError}
-					class:err={isError}
-				>
+				<p class={['result', { ok: !isError, err: isError }]}>
 					{status}
 				</p>
 			{/if}

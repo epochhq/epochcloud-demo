@@ -77,7 +77,7 @@
 			Sign out
 		</button>
 	{:else if unconfirmed}
-		{@const email = account.session?.user.email ?? account.pending}
+		{const email = $derived(account.session?.user.email ?? account.pending)}
 		<p class="card-desc">
 			Confirm <strong>{email}</strong>: open the link in the mail we sent to it. The link signs you in. No mail? Check the spam folder, or have it sent again.
 		</p>
@@ -198,9 +198,7 @@
 	{/if}
 	{#if message}
 		<p
-			class="result"
-			class:ok={!isError}
-			class:err={isError}
+			class={['result', { ok: !isError, err: isError }]}
 			role="status"
 		>
 			{message}

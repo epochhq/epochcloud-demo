@@ -29,8 +29,7 @@
 		{#each stages as stage (stage.label)}
 			<a
 				href="https://{stage.prefix}.{domain}"
-				class="stage-pill"
-				class:active={environment === (stage.label === 'Prod' ? 'prod' : stage.label.toLowerCase())}
+				class={['stage-pill', { active: environment === (stage.label === 'Prod' ? 'prod' : stage.label.toLowerCase()) }]}
 			>
 				{stage.label}
 			</a>

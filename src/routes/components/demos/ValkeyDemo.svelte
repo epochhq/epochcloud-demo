@@ -95,11 +95,7 @@
 				</div>
 			</div>
 			{#if resultVisible}
-				<p
-					class="result"
-					class:ok={resultOk}
-					class:err={!resultOk}
-				>
+				<p class={['result', { ok: resultOk, err: !resultOk }]}>
 					{result}
 				</p>
 			{/if}

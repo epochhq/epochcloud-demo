@@ -71,8 +71,7 @@
 						<div class="ff-user-presets">
 							{#each ['user-123', 'admin', 'beta-tester', 'anonymous'] as preset (preset)}
 								<button
-									class="ff-preset"
-									class:active={userId === preset}
+									class={['ff-preset', { active: userId === preset }]}
 									onclick={() => (userId = preset)}
 								>
 									{preset}
@@ -90,11 +89,7 @@
 						<div class="ff-result-card">
 							<div class="ff-result-header">
 								<span class="ff-flag-name">{evalResult.flag}</span>
-								<span
-									class="ff-value-badge"
-									class:on={evalResult.value === true}
-									class:off={evalResult.value === false}
-								>
+								<span class={['ff-value-badge', { on: evalResult.value === true, off: evalResult.value === false }]}>
 									{#if typeof evalResult.value === 'boolean'}
 										{evalResult.value ? 'ON' : 'OFF'}
 									{:else}
@@ -124,8 +119,7 @@
 						<div class="ff-user-presets">
 							{#each ['user-456', 'admin', 'new-user'] as preset (preset)}
 								<button
-									class="ff-preset"
-									class:active={allUser === preset}
+									class={['ff-preset', { active: allUser === preset }]}
 									onclick={() => (allUser = preset)}
 								>
 									{preset}
@@ -144,11 +138,7 @@
 							{#each Object.entries(allFlags) as [name, flag] (name)}
 								<div class="ff-flag-row">
 									<span class="ff-flag-name">{name}</span>
-									<span
-										class="ff-value-badge"
-										class:on={flag.value === true}
-										class:off={flag.value === false}
-									>
+									<span class={['ff-value-badge', { on: flag.value === true, off: flag.value === false }]}>
 										{#if typeof flag.value === 'boolean'}
 											{flag.value ? 'ON' : 'OFF'}
 										{:else}

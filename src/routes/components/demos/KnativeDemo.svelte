@@ -60,10 +60,7 @@
 				</button>
 			</div>
 			{#if knativeResultVisible}
-				<pre
-					class="result-pre"
-					class:ok={knativeResultOk}
-					class:err={!knativeResultOk}>{knativeResult}</pre>
+				<pre class={['result-pre', { ok: knativeResultOk, err: !knativeResultOk }]}>{knativeResult}</pre>
 			{/if}
 		</SignInGate>
 	{:else}
