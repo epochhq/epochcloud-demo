@@ -12,6 +12,7 @@ vi.mock('$app/env/private', () => ({
 	CROWDSEC_LAPI_URL: '',
 	DEFECTDOJO_PRODUCT: '',
 	DEFECTDOJO_URL: '',
+	ENTRYPOINT_URL: '',
 	ENVIRONMENT: '',
 	FARO_ENABLED: '',
 	FARO_RECEIVER_URL: '',
