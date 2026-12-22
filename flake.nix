@@ -4,11 +4,9 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
     bun-aarch64-darwin = { url = "file+https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-aarch64.zip"; flake = false; };
-    bun-x86_64-darwin = { url = "file+https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-x64-baseline.zip"; flake = false; };
     bun-aarch64-linux = { url = "file+https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip"; flake = false; };
     bun-x86_64-linux = { url = "file+https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip"; flake = false; };
     node-aarch64-darwin = { url = "file+https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.xz"; flake = false; };
-    node-x86_64-darwin = { url = "file+https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-x64.tar.xz"; flake = false; };
     node-aarch64-linux = { url = "file+https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.xz"; flake = false; };
     node-x86_64-linux = { url = "file+https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.xz"; flake = false; };
   };
@@ -20,13 +18,11 @@
       nodeVersion = manifest.engines.node;
       bunArchives = {
         aarch64-darwin = "bun-darwin-aarch64";
-        x86_64-darwin = "bun-darwin-x64-baseline";
         aarch64-linux = "bun-linux-aarch64";
         x86_64-linux = "bun-linux-x64-baseline";
       };
       nodePlatforms = {
         aarch64-darwin = "darwin-arm64";
-        x86_64-darwin = "darwin-x64";
         aarch64-linux = "linux-arm64";
         x86_64-linux = "linux-x64";
       };
