@@ -5,6 +5,7 @@ import { appInfo, httpRequestsTotal, httpRequestDuration, activeRequests } from 
 import { closeRabbit, initRabbitMQ } from '#lib/server/rabbitmq.js';
 import { closeValkey, initValkey } from '#lib/server/valkey.js';
 import { closeCnpg, initCnpg } from '#lib/server/cnpg.js';
+import { stopTracing } from '#lib/server/otel.js';
 import { initDefectDojo } from '#lib/server/defectdojo.js';
 import { initSmtp } from '#lib/server/smtp.js';
 import '#lib/server/checks.js';
@@ -52,16 +53,17 @@ async function init() {
 	initSmtp();
 	if (!config.consumerMode) startSnapshots();
 
-	// Close the clients when the adapter announces shutdown. A server that hangs
-	// never confirms the goodbye, and its open socket would keep this process until
-	// the kubelet kills it. The timer keeps nothing alive itself, so it fires only
-	// when something else still does.
+	// The adapter announces the shutdown once the last request is done. The process
+	// ends when every client has said goodbye, or at the limit: a server that hangs
+	// never confirms one. It does not wait until nothing keeps it alive any more,
+	// because gRPC leaves a name lookup behind that a slow DNS server holds open.
 	process.on('sveltekit:shutdown', async () => {
 		setTimeout(() => {
 			log('warn', 'Shutdown: a connection did not close in time, ending without it');
 			process.exit(0);
-		}, SHUTDOWN_CLOSE_MS).unref();
-		await Promise.allSettled([closeRabbit(), closeValkey(), closeCnpg()]);
+		}, SHUTDOWN_CLOSE_MS);
+		await Promise.allSettled([closeRabbit(), closeValkey(), closeCnpg(), stopTracing()]);
+		process.exit(0);
 	});
 
 	// The consumer subscribes inside the recovery setup in rabbitmq.ts, on the

@@ -14,8 +14,7 @@ export const otelEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT ?? '';
 let sdk: NodeSDK | undefined;
 
 /**
- * Starts OTLP span export, and stops the export queue on server shutdown so the
- * in-flight batch survives a pod rotation.
+ * Starts OTLP span export.
  *
  * A no-op when no endpoint is set, which keeps local runs off the exporter's
  * retry loop. Service name and resource attributes are not passed here:
@@ -30,20 +29,20 @@ let sdk: NodeSDK | undefined;
 export function startTracing(): void {
 	if (sdk || otelEndpoint === '') return;
 
-	const started = new NodeSDK({
+	sdk = new NodeSDK({
 		traceExporter: new OTLPTraceExporter({ url: otelEndpoint })
 	});
-	started.start();
-	sdk = started;
+	sdk.start();
+}
 
-	// The last export fails when the collector cannot be reached. The adapter does
-	// not wait for this listener, so a rejection from it is unhandled: it ends the
-	// process at once with exit code 1 and cuts off any client still closing.
-	process.on('sveltekit:shutdown', async () => {
-		try {
-			await started.shutdown();
-		} catch (err) {
-			log('warn', 'Shutdown: the last spans did not reach the collector', { error: String(err) });
-		}
-	});
+/**
+ * Sends the spans that still wait for their export, so that they survive a pod
+ * rotation. A collector that cannot be reached costs those spans and nothing else.
+ */
+export async function stopTracing(): Promise<void> {
+	try {
+		await sdk?.shutdown();
+	} catch (err) {
+		log('warn', 'Shutdown: the last spans did not reach the collector', { error: String(err) });
+	}
 }

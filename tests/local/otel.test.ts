@@ -9,11 +9,7 @@ const { log } = vi.hoisted(() => {
 });
 vi.mock('#lib/server/logger.js', () => ({ log }));
 
-import { startTracing } from '../../src/lib/server/otel.js';
-
-// The adapter announces the shutdown as an event and waits for no listener, so a
-// listener that rejects is an unhandled rejection. That ends the process at once
-// with exit code 1 and cuts off any client still closing.
+import { startTracing, stopTracing } from '../../src/lib/server/otel.js';
 
 // The exporter loads its gRPC client from disk with the first export, and the
 // default time limit is too short for that on a busy disk.
@@ -21,9 +17,7 @@ it('stops cleanly and says so when the collector does not take the last spans', 
 	startTracing();
 	trace.getTracer('test').startSpan('waits for the next export').end();
 
-	const listeners = process.listeners('sveltekit:shutdown');
-	expect(listeners).toHaveLength(1);
-	await Promise.all(listeners.map((listener): unknown => listener()));
+	await stopTracing();
 
 	expect(log).toHaveBeenCalledExactlyOnceWith('warn', expect.stringContaining('last spans'), { error: expect.stringContaining('UNAVAILABLE') });
 });
