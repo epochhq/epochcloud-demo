@@ -27,6 +27,10 @@ vi.mock('#lib/server/metrics.js', () => ({
 	rabbitPublishErrors: { inc: vi.fn() }
 }));
 
+// Loads amqplib before any test starts, so that a slow disk does not use up the
+// time limit of the first one. Each test imports the modules again.
+import '../../src/routes/health/+server.js';
+
 let broker: Broker;
 let rabbit: typeof import('../../src/lib/server/rabbitmq.js');
 let health: () => Promise<number>;

@@ -48,6 +48,10 @@ vi.mock('ioredis', () => ({
 	}
 }));
 
+// Loads the packages before any test starts, so that a slow disk does not use up
+// a test's time limit. Each test imports the modules again.
+import '../../src/lib/server/valkey.js';
+
 // The real config and client, with ioredis stubbed: what the connection is
 // given for the files the platform mounts, and for none.
 
