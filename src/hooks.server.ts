@@ -45,18 +45,13 @@ async function init() {
 		1
 	);
 
-	// Initialize service connections
-	await initRabbitMQ();
-	await initValkey();
-	await initCnpg();
-	void initDefectDojo();
-	initSmtp();
-	if (!config.consumerMode) startSnapshots();
-
-	// The adapter announces the shutdown once the last request is done. The process
-	// ends when every client has said goodbye, or at the limit: a server that hangs
-	// never confirms one. It does not wait until nothing keeps it alive any more,
-	// because gRPC leaves a name lookup behind that a slow DNS server holds open.
+	// The adapter announces the shutdown, once, when no request is open any more. That
+	// can be while the connections below are still being made: a client that gives up
+	// on the first request leaves it running here with nobody waiting for it. So this
+	// listener comes before the first await. The process ends when every client has
+	// said goodbye, or at the limit: a server that hangs never confirms one. It does
+	// not wait until nothing keeps it alive any more, because gRPC leaves a name
+	// lookup behind that a slow DNS server holds open.
 	process.on('sveltekit:shutdown', async () => {
 		setTimeout(() => {
 			log('warn', 'Shutdown: a connection did not close in time, ending without it');
@@ -65,6 +60,14 @@ async function init() {
 		await Promise.allSettled([closeRabbit(), closeValkey(), closeCnpg(), stopTracing()]);
 		process.exit(0);
 	});
+
+	// Initialize service connections
+	await initRabbitMQ();
+	await initValkey();
+	await initCnpg();
+	void initDefectDojo();
+	initSmtp();
+	if (!config.consumerMode) startSnapshots();
 
 	// The consumer subscribes inside the recovery setup in rabbitmq.ts, on the
 	// first connection and after every recovery.
