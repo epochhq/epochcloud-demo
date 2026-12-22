@@ -1,5 +1,6 @@
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-grpc';
+import { log } from './logger.js';
 
 // SvelteKit 3 initializes runtime environment variables before loading
 // instrumentation.server.ts. Read the exporter endpoint directly here so
@@ -35,7 +36,14 @@ export function startTracing(): void {
 	started.start();
 	sdk = started;
 
+	// The last export fails when the collector cannot be reached. The adapter does
+	// not wait for this listener, so a rejection from it is unhandled: it ends the
+	// process at once with exit code 1 and cuts off any client still closing.
 	process.on('sveltekit:shutdown', async () => {
-		await started.shutdown();
+		try {
+			await started.shutdown();
+		} catch (err) {
+			log('warn', 'Shutdown: the last spans did not reach the collector', { error: String(err) });
+		}
 	});
 }
