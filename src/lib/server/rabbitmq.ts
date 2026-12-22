@@ -54,6 +54,11 @@ function getUrl(): string {
 // its channel, so every new connection needs its own subscription. A throw here
 // closes the connection and recovery tries again after its delay.
 async function setup(model: Connection): Promise<void> {
+	// amqplib listens for the connection's errors only once setup has finished, and
+	// an 'error' event nobody listens for ends the process. The call that the lost
+	// connection fails below reports it.
+	model.on('error', () => {});
+
 	try {
 		// Confirm channel: the broker acks every publish, so publishMessage
 		// can distinguish delivered from dropped instead of fire-and-forget.

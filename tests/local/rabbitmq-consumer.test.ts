@@ -37,7 +37,21 @@ class FakeChannel extends EventEmitter {
 
 class FakeModel extends EventEmitter {
 	channels: FakeChannel[] = [];
+	errorWasUnhandled = false;
 	createConfirmChannel = vi.fn((done: Done<FakeChannel>) => {
+		if (broker.dropsDuringSetup) {
+			later(() => {
+				// An emitter throws an 'error' nobody listens for; in the real client
+				// that is an uncaught exception.
+				try {
+					this.emit('error', new Error('read ECONNRESET'));
+				} catch {
+					this.errorWasUnhandled = true;
+				}
+				done(new Error('Channel ended, no reply will be forthcoming'));
+			});
+			return;
+		}
 		const channel = new FakeChannel();
 		this.channels.push(channel);
 		later(() => done(null, channel));
@@ -54,7 +68,7 @@ const { models, connect, config, broker } = vi.hoisted(() => {
 	const models: unknown[] = [];
 	return {
 		models,
-		broker: { queueExists: true, reachable: true },
+		broker: { queueExists: true, reachable: true, dropsDuringSetup: false },
 		connect: vi.fn(),
 		config: {
 			consumerMode: true,
@@ -81,6 +95,7 @@ beforeEach(() => {
 	models.length = 0;
 	broker.queueExists = true;
 	broker.reachable = true;
+	broker.dropsDuringSetup = false;
 	config.consumerMode = true;
 	connect.mockReset().mockImplementation((_url: string, options: { recovery: Recovery }, done: Done) => {
 		const { setup, initialDelay, maxDelay, factor } = options.recovery;
@@ -237,6 +252,22 @@ it('closes the recovering connection on shutdown', async () => {
 	await rabbit.closeRabbit();
 	expect(recoveringClose).toHaveBeenCalledTimes(1);
 	expect(rabbit.isConsuming()).toBe(false);
+});
+
+it('survives a connection error during setup and subscribes on the next connection', async () => {
+	broker.dropsDuringSetup = true;
+	const { rabbit, health } = await load();
+	await rabbit.initRabbitMQ();
+	await vi.advanceTimersByTimeAsync(0);
+	expect(models).toHaveLength(1);
+	expect(modelOf(0).errorWasUnhandled).toBe(false);
+	expect(rabbit.isConsuming()).toBe(false);
+	expect((await health()).status).toBe(503);
+	broker.dropsDuringSetup = false;
+	await vi.advanceTimersByTimeAsync(1000);
+	expect(models).toHaveLength(2);
+	expect(rabbit.isConsuming()).toBe(true);
+	expect((await health()).status).toBe(200);
 });
 
 it('stops reconnecting when shutdown comes before the first connection', async () => {
