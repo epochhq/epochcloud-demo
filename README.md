@@ -225,8 +225,8 @@ Server regression tests run Vite+ under Bun. Svelte component lint retains the e
 target Vite+ linter does not enforce them; `bun run check` runs both scopes.
 TypeScript 7
 checks owned TypeScript through `tsc`; the official TypeScript 6 API alias is
-retained only for SvelteKit and svelte-check, which still use the JavaScript
-compiler API. [Microsoft documents this side-by-side arrangement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-60).
+retained only for typescript-eslint, which does not accept TypeScript 7 yet.
+SvelteKit and svelte-check accept both. [Microsoft documents this side-by-side arrangement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-60).
 
 Open <http://localhost:3000> - most features will show as disabled without the backing services.
 
