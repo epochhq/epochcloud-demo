@@ -5,8 +5,8 @@ import { valkeySet } from '#lib/server/valkey.js';
 const KEY = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_TTL = 3600;
 
-// The shared Valkey belongs to the platform, so the demo writes only keys under
-// its own prefix, short ones, and always with an expiry.
+// The app's environments share one Valkey without persistence, so the demo
+// writes only short keys, and always with an expiry.
 export const POST: RequestHandler = async ({ request }) => {
 	const form = await request.formData();
 	const key = field(form, 'key', 'demo-key');

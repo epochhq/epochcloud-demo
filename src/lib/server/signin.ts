@@ -30,7 +30,7 @@ const mailsPerNetwork = sharedBudget('mail-client', 3, 60 * 60);
 const mailsPerHour = sharedBudget('mail-hour', 60, 60 * 60);
 
 export const WRONG = 'The address or the password is wrong.';
-export const SENT = 'If the address can be used, a link to confirm it is on its way. Follow it to finish signing in.';
+export const SENT = 'If the address can be used, a link to confirm it is on its way. Follow it, then sign in here if you are not signed in yet.';
 
 export interface AuthAnswer {
 	status: number;

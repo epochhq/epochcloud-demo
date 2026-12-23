@@ -29,8 +29,10 @@
 			: 'Sign in to try it. Every action that writes, sends or looks something up needs a verified sign-in.'}
 		<button
 			class="btn btn-outline btn-sm"
-			onclick={toAccount}>{account.session ? 'Open your account' : 'Sign in or create an account'}</button
+			onclick={toAccount}
 		>
+			{account.session ? 'Open your account' : 'Sign in or create an account'}
+		</button>
 	</p>
 {:else}
 	{@render children()}

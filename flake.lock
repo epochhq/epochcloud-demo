@@ -3,49 +3,37 @@
     "bun-aarch64-darwin": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-zaqy/Ke/tSA0iVUm//hxRT9A/g1xdsZPSM08NoBc8sw=",
+        "narHash": "sha256-pAp7z9CBkKQfdmVvn/SHAmLwalTU84SaBg4FDU6Z1Ys=",
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-darwin-aarch64.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-aarch64.zip"
       },
       "original": {
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-darwin-aarch64.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-aarch64.zip"
       }
     },
     "bun-aarch64-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-dGlb+IkaurfBKyitp8ZFRFZY3pk+PGVeNNl4HHdIn5Q=",
+        "narHash": "sha256-YYfU1oy7it/zL9LSiiMT+V1jISOgFcYtc2jcedppZow=",
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-aarch64.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip"
       },
       "original": {
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-aarch64.zip"
-      }
-    },
-    "bun-x86_64-darwin": {
-      "flake": false,
-      "locked": {
-        "narHash": "sha256-C/1CQ+utMDqkUNuajZKiIKalqhm3dy2l+PRdj6+ElSM=",
-        "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-darwin-x64-baseline.zip"
-      },
-      "original": {
-        "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-darwin-x64-baseline.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip"
       }
     },
     "bun-x86_64-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-y6I7lmoEz7UEnzxZdsnqU8oSrYEcnbXuvEZR5njPSPw=",
+        "narHash": "sha256-xAg5YJnWg6TH8VZtzsIgi9HL7pb4FD6WrPqSKuJLGL4=",
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64-baseline.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip"
       },
       "original": {
         "type": "file",
-        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64-baseline.zip"
+        "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-baseline.zip"
       }
     },
     "flake-utils": {
@@ -53,11 +41,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1731533236,
-        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
+        "lastModified": 1794427683,
+        "narHash": "sha256-o7ey9gEilsxaifqJWnBDlYSKbNWYQYtKwDyXeZU2kaU=",
         "owner": "numtide",
         "repo": "flake-utils",
-        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
+        "rev": "cd489559845d81f673a12885576016c65cbe9363",
         "type": "github"
       },
       "original": {
@@ -68,11 +56,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1782467914,
-        "narHash": "sha256-pGvFkM8N0xEkIIXDe5YYfbEAvHrk4IxBrjB/x8OomhE=",
+        "lastModified": 1797460341,
+        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "e73de5be04e0eff4190a1432b946d469c794e7b4",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
         "type": "github"
       },
       "original": {
@@ -85,72 +73,58 @@
     "node-aarch64-darwin": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-JTZBd3E8n8w2H/h0zzpfxO/OpHWaP7pF4pBA7h4CVa0=",
+        "narHash": "sha256-XO0H/tsboIHNB252Xjv57bok1gtPH4HQgIzb9bGpjs8=",
         "type": "file",
-        "url": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-darwin-arm64.tar.xz"
+        "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.xz"
       },
       "original": {
         "type": "file",
-        "url": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-darwin-arm64.tar.xz"
+        "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.xz"
       }
     },
     "node-aarch64-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-UUJeC1cTFu4qEX3/JuXpaHncJLV6LyL9d/OFLfEbCsk=",
+        "narHash": "sha256-vAnsqjslxyZHgB6xayNlwYcchPp6SmgD+2yQa4lh2q8=",
         "type": "file",
-        "url": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-arm64.tar.xz"
+        "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.xz"
       },
       "original": {
         "type": "file",
-        "url": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-arm64.tar.xz"
-      }
-    },
-    "node-x86_64-darwin": {
-      "flake": false,
-      "locked": {
-        "narHash": "sha256-fvyUs1+RNNRze03Q07zAVQU5N32x8D+irGoUFv3fhu8=",
-        "type": "file",
-        "url": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-darwin-x64.tar.xz"
-      },
-      "original": {
-        "type": "file",
-        "url": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-darwin-x64.tar.xz"
+        "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.xz"
       }
     },
     "node-x86_64-linux": {
       "flake": false,
       "locked": {
-        "narHash": "sha256-alfyYrFRUFJtUgQhvBnyss3szzFEMAyvhQNv2CqwlCQ=",
+        "narHash": "sha256-i3uslH5GSP/+E0islo6LMyTcMFEtYevp5r1e7zBsBuM=",
         "type": "file",
-        "url": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-x64.tar.xz"
+        "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.xz"
       },
       "original": {
         "type": "file",
-        "url": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-x64.tar.xz"
+        "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64.tar.xz"
       }
     },
     "root": {
       "inputs": {
         "bun-aarch64-darwin": "bun-aarch64-darwin",
         "bun-aarch64-linux": "bun-aarch64-linux",
-        "bun-x86_64-darwin": "bun-x86_64-darwin",
         "bun-x86_64-linux": "bun-x86_64-linux",
         "flake-utils": "flake-utils",
         "nixpkgs": "nixpkgs",
         "node-aarch64-darwin": "node-aarch64-darwin",
         "node-aarch64-linux": "node-aarch64-linux",
-        "node-x86_64-darwin": "node-x86_64-darwin",
         "node-x86_64-linux": "node-x86_64-linux"
       }
     },
     "systems": {
       "locked": {
-        "lastModified": 1681028828,
-        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "lastModified": 1791244623,
+        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
         "owner": "nix-systems",
         "repo": "default",
-        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
         "type": "github"
       },
       "original": {

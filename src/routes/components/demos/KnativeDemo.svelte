@@ -39,8 +39,10 @@
 			<div class="form-row">
 				<span
 					class="form-label"
-					style="white-space:nowrap">n =</span
+					style="white-space:nowrap"
 				>
+					n =
+				</span>
 				<input
 					type="number"
 					bind:value={knativeN}
@@ -58,10 +60,7 @@
 				</button>
 			</div>
 			{#if knativeResultVisible}
-				<pre
-					class="result-pre"
-					class:ok={knativeResultOk}
-					class:err={!knativeResultOk}>{knativeResult}</pre>
+				<pre class={['result-pre', { ok: knativeResultOk, err: !knativeResultOk }]}>{knativeResult}</pre>
 			{/if}
 		</SignInGate>
 	{:else}

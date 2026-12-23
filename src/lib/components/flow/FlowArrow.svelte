@@ -7,8 +7,10 @@
 <span
 	class="flow-arrow"
 	style:font-size={size}
-	aria-hidden="true">&rarr;</span
+	aria-hidden="true"
 >
+	&rarr;
+</span>
 
 <style>
 	.flow-arrow {

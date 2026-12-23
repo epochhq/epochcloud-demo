@@ -48,8 +48,10 @@
 			target="_blank"
 			rel="noopener"
 			class="btn btn-ghost btn-sm w-full"
-			style="margin-top:0.5rem">Open Dashboard</a
+			style="margin-top:0.5rem"
 		>
+			Open Dashboard
+		</a>
 	{/if}
 </div>
 

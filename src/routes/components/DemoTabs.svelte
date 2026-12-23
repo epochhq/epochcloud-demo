@@ -11,10 +11,9 @@
 
 <div class="demo-tabs">
 	{#each DEMOS as tab (tab.id)}
-		{@const entry = board.get(tab.id)}
+		{const entry = $derived(board.get(tab.id))}
 		<button
-			class="demo-tab"
-			class:active={activeDemo === tab.id}
+			class={['demo-tab', { active: activeDemo === tab.id }]}
 			onclick={() => onSelect(tab.id)}
 			data-tip={tab.statusUrl ? (entry.detail ? `${WORDS[entry.state]}: ${entry.detail}` : WORDS[entry.state]) : undefined}
 		>

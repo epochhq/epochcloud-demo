@@ -70,8 +70,10 @@
 					</div>
 					<button
 						onclick={vkSet}
-						class="btn btn-primary btn-sm w-full">Set</button
+						class="btn btn-primary btn-sm w-full"
 					>
+						Set
+					</button>
 				</div>
 				<div class="form-col">
 					<span class="form-label">Get Value</span>
@@ -86,16 +88,14 @@
 					</div>
 					<button
 						onclick={vkGet}
-						class="btn btn-secondary btn-sm w-full">Get</button
+						class="btn btn-secondary btn-sm w-full"
 					>
+						Get
+					</button>
 				</div>
 			</div>
 			{#if resultVisible}
-				<p
-					class="result"
-					class:ok={resultOk}
-					class:err={!resultOk}
-				>
+				<p class={['result', { ok: resultOk, err: !resultOk }]}>
 					{result}
 				</p>
 			{/if}

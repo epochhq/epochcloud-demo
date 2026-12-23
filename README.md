@@ -131,45 +131,51 @@ The Prometheus and Linkerd tabs render a data array of namespace-limited queries
 
 ## Environment Variables
 
-| Variable                      | Default             | Description                                           |
-| ----------------------------- | ------------------- | ----------------------------------------------------- |
-| `ENVIRONMENT`                 | `dev`               | Environment badge + metrics label                     |
-| `PORT`                        | `3000`              | HTTP listen port                                      |
-| `CONSUMER_MODE`               | `false`             | Only `/health` + `/metrics`, starts RabbitMQ consumer |
-| `RABBITMQ_HOST`               | _(disabled)_        | RabbitMQ hostname                                     |
-| `RABBITMQ_PORT`               | `5672`              | RabbitMQ port                                         |
-| `RABBITMQ_USERNAME`           |                     | RabbitMQ user                                         |
-| `RABBITMQ_PASSWORD`           |                     | RabbitMQ password                                     |
-| `RABBITMQ_VHOST`              | `/`                 | RabbitMQ virtual host                                 |
-| `RABBITMQ_QUEUE`              | `epochcloud-demo`   | Queue name                                            |
-| `VALKEY_HOST`                 | _(disabled)_        | Valkey/Redis host                                     |
-| `VALKEY_PORT`                 | `6379`              | Valkey port                                           |
-| `VALKEY_PASSWORD`             |                     | Valkey password                                       |
-| `VALKEY_DATABASE`             | `0`                 | Valkey DB number                                      |
-| `DEFECTDOJO_URL`              | _(disabled)_        | DefectDojo API URL                                    |
-| `DEFECTDOJO_TOKEN`            |                     | DefectDojo API token                                  |
-| `SMTP_HOST`                   | _(disabled)_        | Maddy SMTP relay host                                 |
-| `SMTP_PORT`                   | `587`               | SMTP port                                             |
-| `SMTP_FROM`                   | _(email disabled)_  | Sender address; the test mail needs it                |
-| `POD_NAMESPACE`               | pod DNS search path | Namespace the Prometheus proofs are limited to        |
-| `DEFECTDOJO_PRODUCT`          | `epochcloud-demo`   | The only product whose findings the page shows        |
-| `NTFY_URL`                    | _(disabled)_        | ntfy server; topics are `NTFY_TOPIC_PREFIX-<env>-...` |
-| `NTFY_TOPIC_PREFIX`           | `epochcloud-demo`   | Prefix every published topic must start with          |
-| `FARO_RECEIVER_URL`           | _(relay disabled)_  | Collector the browser telemetry relay forwards to     |
-| `PROMETHEUS_URL`              | _(disabled)_        | Prometheus the proofs query                           |
-| `BETTERAUTH_URL`              | _(disabled)_        | BetterAuth server URL                                 |
-| `RYBBIT_SITE_ID`              |                     | Rybbit analytics site ID                              |
-| `RYBBIT_HOST`                 |                     | Rybbit analytics host                                 |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | _(disabled)_        | OTLP gRPC collector URL                               |
-| `OTEL_SERVICE_NAME`           |                     | Service name on spans, read by the OTel SDK           |
-| `OTEL_RESOURCE_ATTRIBUTES`    |                     | Span resource attributes, read by the SDK             |
+| Variable                      | Default             | Description                                               |
+| ----------------------------- | ------------------- | --------------------------------------------------------- |
+| `ENVIRONMENT`                 | `dev`               | Environment badge + metrics label                         |
+| `PORT`                        | `3000`              | HTTP listen port                                          |
+| `CONSUMER_MODE`               | `false`             | Only `/health` + `/metrics`, starts RabbitMQ consumer     |
+| `RABBITMQ_HOST`               | _(disabled)_        | RabbitMQ hostname                                         |
+| `RABBITMQ_PORT`               | `5672`              | RabbitMQ port                                             |
+| `RABBITMQ_USERNAME`           |                     | RabbitMQ user                                             |
+| `RABBITMQ_PASSWORD`           |                     | RabbitMQ password                                         |
+| `RABBITMQ_VHOST`              | `/`                 | RabbitMQ virtual host                                     |
+| `RABBITMQ_QUEUE`              | `epochcloud-demo`   | Queue name                                                |
+| `VALKEY_HOST`                 | _(disabled)_        | Valkey/Redis host                                         |
+| `VALKEY_PORT`                 | `6379`              | Valkey port                                               |
+| `VALKEY_USERNAME`             |                     | Valkey ACL user; unset logs in as `default`               |
+| `VALKEY_PASSWORD`             |                     | Valkey password                                           |
+| `VALKEY_KEY_PREFIX`           |                     | Prefix added to every key; unset adds none                |
+| `VALKEY_DATABASE`             | `0`                 | Valkey DB number                                          |
+| `DEFECTDOJO_URL`              | _(disabled)_        | DefectDojo API URL                                        |
+| `DEFECTDOJO_TOKEN`            |                     | DefectDojo API token                                      |
+| `SMTP_HOST`                   | _(disabled)_        | Maddy SMTP relay host                                     |
+| `SMTP_PORT`                   | `587`               | SMTP port                                                 |
+| `SMTP_FROM`                   | _(email disabled)_  | Sender address; the test mail needs it                    |
+| `SMTP_USERNAME`               | _(no login)_        | Login name, used only if the relay offers a login         |
+| `SMTP_PASSWORD`               | _(no login)_        | Its password; half a login fails if the relay offers one  |
+| `POD_NAMESPACE`               | pod DNS search path | Namespace the Prometheus proofs are limited to            |
+| `DEFECTDOJO_PRODUCT`          | `epochcloud-demo`   | The only product whose findings the page shows            |
+| `NTFY_URL`                    | _(disabled)_        | ntfy server; topics are `NTFY_TOPIC_PREFIX-<env>-...`     |
+| `NTFY_TOKEN`                  | _(no publishing)_   | Access token of the app's own ntfy user                   |
+| `NTFY_TOPIC_PREFIX`           | `epochcloud-demo`   | Prefix every published topic must start with              |
+| `FARO_RECEIVER_URL`           | _(relay disabled)_  | Collector the browser telemetry relay forwards to         |
+| `PROMETHEUS_URL`              | _(disabled)_        | Prometheus the proofs query                               |
+| `ENTRYPOINT_URL`              | _(no probe)_        | Public address the Linkerd check requests through Traefik |
+| `BETTERAUTH_URL`              | _(disabled)_        | BetterAuth server URL                                     |
+| `RYBBIT_SITE_ID`              |                     | Rybbit analytics site ID                                  |
+| `RYBBIT_HOST`                 |                     | Rybbit analytics host                                     |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | _(disabled)_        | OTLP gRPC collector URL                                   |
+| `OTEL_SERVICE_NAME`           |                     | Service name on spans, read by the OTel SDK               |
+| `OTEL_RESOURCE_ATTRIBUTES`    |                     | Span resource attributes, read by the SDK                 |
 
 Every secret-backed variable (RabbitMQ, Valkey, `DATABASE_URL`,
-`DEFECTDOJO_TOKEN`, `NTFY_USER` / `NTFY_PASSWORD`, `CROWDSEC_BOUNCER_KEY`)
-also accepts a `<NAME>_FILE` variant naming a file to read the value from;
-when both are set the file wins. The charts use the `_FILE` form with mounted
-Secret volumes so secret values never sit in process env
-(`src/lib/server/secrets.ts`).
+`DEFECTDOJO_TOKEN`, `SMTP_USERNAME` / `SMTP_PASSWORD`, `NTFY_TOKEN`,
+`CROWDSEC_BOUNCER_KEY`) also accepts a `<NAME>_FILE` variant
+naming a file to read the value from; when both are set the file wins. The
+charts use the `_FILE` form with mounted Secret volumes so secret values never
+sit in process env (`src/lib/server/secrets.ts`).
 
 Tracing is off when `OTEL_EXPORTER_OTLP_ENDPOINT` is unset, so local runs stay
 off the exporter's retry loop. The scheme is load-bearing: the OTLP gRPC
@@ -206,8 +212,7 @@ The Bun and Node archives are normal Nix file inputs with integrity in `flake.lo
 Renovate updates their URLs and regenerates that lock through native Nix tasks.
 The managed updater must allow that Nix command; the EpochCloud runner config owns
 the permission. `bun run check` verifies the canonical runtime versions against all
-locked archives offline and refuses stale locks. Updates wait fourteen days, with
-exceptions only for the explicitly pinned Bun 1.4.4 and Node 24.22.1 security fixes.
+locked archives offline and refuses stale locks. Updates wait fourteen days.
 
 The production runtime is Bun using SvelteKit's first-party `@sveltejs/adapter-bun`.
 The same emitted image serves multiple hosts; no origin is baked into the build.
@@ -217,14 +222,14 @@ only set header overrides when the proxy overwrites them. Cross-origin form
 requests remain subject to SvelteKit's default CSRF checks.
 Its preload verifies the actual Bun version against `package.json` before loading
 the generated server, so changing only the container's runtime pin fails startup.
-Node 24 runs supported development, TypeScript/JavaScript lint and Svelte formatting tools.
+Node 26 runs supported development, TypeScript/JavaScript lint and Svelte formatting tools.
 Production builds run Vite+ under Bun as required by the adapter.
 Server regression tests run Vite+ under Bun. Svelte component lint retains the existing ESLint rules because the
 target Vite+ linter does not enforce them; `bun run check` runs both scopes.
 TypeScript 7
 checks owned TypeScript through `tsc`; the official TypeScript 6 API alias is
-retained only for SvelteKit and svelte-check, which still use the JavaScript
-compiler API. [Microsoft documents this side-by-side arrangement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-60).
+retained only for typescript-eslint, which does not accept TypeScript 7 yet.
+SvelteKit and svelte-check accept both. [Microsoft documents this side-by-side arrangement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-60).
 
 Open <http://localhost:3000> - most features will show as disabled without the backing services.
 
@@ -264,7 +269,7 @@ checks every route module against it.
 | Path                                  | Method    | Access    | Description                                                      |
 | ------------------------------------- | --------- | --------- | ---------------------------------------------------------------- |
 | `/`                                   | GET       | anonymous | Landing page                                                     |
-| `/health`                             | GET       | anonymous | Liveness and readiness (always 200)                              |
+| `/health`                             | GET       | anonymous | Probes: 200; on a consumer pod 503 while it has no subscription  |
 | `/version`                            | GET       | anonymous | Build info JSON                                                  |
 | `/robots.txt`                         | GET       | anonymous | Crawler policy                                                   |
 | `/metrics`                            | GET       | anonymous | Prometheus scrape endpoint; the chart does not route it publicly |

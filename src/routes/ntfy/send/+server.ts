@@ -11,11 +11,11 @@ const COOLDOWN_SECONDS = 30;
 // nor the text comes from the request.
 export const POST: RequestHandler = async ({ locals }) => {
 	if (!config.ntfy.enabled) return unavailable('ntfy');
-	// Publishing needs a user that may write only this app's topics. The platform
-	// has no per-app ntfy user yet, and the platform admin user is never copied
-	// into the app, so without a credential the action says so and does nothing.
-	if (!config.ntfy.user || !config.ntfy.password) {
-		return json({ success: false, reason: 'unavailable', error: 'Unavailable: the platform offers apps no ntfy user restricted to their own topics yet' }, 503);
+	// Publishing needs the token of the app's own ntfy user, which may write only
+	// this app's topics. An environment without one (a preview) says so and does
+	// nothing.
+	if (!config.ntfy.token) {
+		return json({ success: false, reason: 'unavailable', error: 'Unavailable: this environment has no ntfy token' }, 503);
 	}
 	const topic = topicFor(locals.session!.user.id);
 

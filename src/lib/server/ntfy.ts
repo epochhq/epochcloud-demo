@@ -20,8 +20,7 @@ export function isOwnTopic(topic: string): boolean {
 
 export async function publish(topic: string, title: string, message: string): Promise<void> {
 	if (!isOwnTopic(topic)) throw new Error('topic is outside the app prefix');
-	const auth: Record<string, string> =
-		config.ntfy.user && config.ntfy.password ? { Authorization: `Basic ${Buffer.from(`${config.ntfy.user}:${config.ntfy.password}`).toString('base64')}` } : {};
+	const auth: Record<string, string> = config.ntfy.token ? { Authorization: `Bearer ${config.ntfy.token}` } : {};
 	const resp = await upstream(`${config.ntfy.url}/${topic}`, { method: 'POST', headers: { Title: title, Tags: 'rocket', ...auth }, body: message });
 	if (!resp.ok) throw new Error(`ntfy answered ${resp.status}`);
 }

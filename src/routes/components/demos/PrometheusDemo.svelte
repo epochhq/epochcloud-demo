@@ -28,16 +28,22 @@
 		<div class="form-row">
 			<button
 				onclick={() => increment(1)}
-				class="btn btn-primary btn-sm">+1</button
+				class="btn btn-primary btn-sm"
 			>
+				+1
+			</button>
 			<button
 				onclick={() => increment(5)}
-				class="btn btn-primary btn-sm">+5</button
+				class="btn btn-primary btn-sm"
 			>
+				+5
+			</button>
 			<button
 				onclick={() => increment(25)}
-				class="btn btn-primary btn-sm">+25</button
+				class="btn btn-primary btn-sm"
 			>
+				+25
+			</button>
 		</div>
 		{#if result}<p class="card-desc">{result}</p>{/if}
 	</SignInGate>

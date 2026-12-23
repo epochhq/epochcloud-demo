@@ -3,11 +3,12 @@
 	"version": "0.1.0",
 	"private": true,
 	"type": "module",
-	"packageManager": "bun@1.4.4",
+	"packageManager": "bun@1.5.0",
 	"scripts": {
 		"dev": "vp dev",
 		"build": "bun --bun vp build",
 		"preview": "vp preview",
+		"prepare": "svelte-kit sync || echo ''",
 		"check": "nix --extra-experimental-features \"nix-command flakes\" eval --offline --no-update-lock-file --raw .#runtimeConsistency && svelte-kit sync && vp check && bun run lint:svelte && bun run typecheck && bun run check:svelte",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"lint": "svelte-kit sync && vp lint . && bun run lint:svelte",
@@ -20,47 +21,42 @@
 		"lint:svelte": "eslint \"src/**/*.svelte\""
 	},
 	"devDependencies": {
-		"@sveltejs/adapter-bun": "1.0.0",
-		"@sveltejs/kit": "3.1.0",
-		"@sveltejs/vite-plugin-svelte": "^7.0.0",
-		"@types/amqplib": "^0.10.7",
-		"@types/nodemailer": "^8.0.0",
+		"@sveltejs/adapter-bun": "1.0.4",
+		"@sveltejs/kit": "3.6.0",
+		"@sveltejs/vite-plugin-svelte": "7.4.0",
 		"@types/pg": "^8.20.0",
-		"eslint-plugin-svelte": "latest",
-		"svelte": "5.57.2",
-		"svelte-check": "^4.2.1",
+		"eslint-plugin-svelte": "3.24.1",
+		"svelte": "5.63.0",
+		"svelte-check": "4.8.2",
 		"typescript": "npm:@typescript/typescript6@6.0.2",
 		"vite": "catalog:",
 		"vite-plus": "catalog:",
-		"@typescript/native": "npm:typescript@7.0.2",
-		"eslint": "10.14.0",
+		"@typescript/native": "npm:typescript@7.1.2",
+		"eslint": "10.17.0",
 		"@eslint/js": "10.0.1",
-		"typescript-eslint": "8.72.2"
+		"typescript-eslint": "8.77.0"
 	},
 	"dependencies": {
-		"@grafana/faro-web-sdk": "2.12.1",
-		"@grafana/faro-web-tracing": "2.12.1",
-		"@opentelemetry/api": "^1.9.0",
-		"@opentelemetry/exporter-trace-otlp-grpc": "0.223.0",
-		"@opentelemetry/resources": "2.12.0",
-		"@opentelemetry/sdk-node": "0.223.0",
-		"@opentelemetry/sdk-trace-node": "2.12.0",
-		"@opentelemetry/semantic-conventions": "^1.34.0",
-		"amqplib": "^1.0.0",
-		"ioredis": "^5.6.1",
-		"nodemailer": "10.4.0",
+		"@grafana/faro-web-sdk": "2.18.0",
+		"@grafana/faro-web-tracing": "2.18.0",
+		"@opentelemetry/api": "1.10.0",
+		"@opentelemetry/exporter-trace-otlp-grpc": "0.303.0",
+		"@opentelemetry/sdk-node": "0.303.0",
+		"amqplib": "2.4.4",
+		"ioredis": "6.2.0",
+		"nodemailer": "11.1.0",
 		"pg": "^8.20.0",
 		"prom-client": "^15.1.3",
-		"rate-limiter-flexible": "11.2.3"
+		"rate-limiter-flexible": "11.9.0"
 	},
 	"engines": {
-		"bun": "1.4.4",
-		"node": "24.22.1"
+		"bun": "1.5.0",
+		"node": "26.15.1"
 	},
 	"trustedDependencies": [],
 	"catalog": {
-		"vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
-		"vite-plus": "1.4.0"
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
+		"vite-plus": "1.11.1"
 	},
 	"overrides": {
 		"vite": "catalog:"

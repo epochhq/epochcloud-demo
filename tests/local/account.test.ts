@@ -8,7 +8,7 @@ const { sendEmail, publish, claimCooldown, config } = vi.hoisted(() => ({
 		hostname: 'pod-a',
 		environment: 'dev',
 		smtp: { enabled: true },
-		ntfy: { enabled: true, topicPrefix: 'epochcloud-demo', url: 'http://ntfy.test', user: 'app', password: 'secret' },
+		ntfy: { enabled: true, topicPrefix: 'epochcloud-demo', url: 'http://ntfy.test', token: 'tk_test' },
 		betterauth: { enabled: true, url: 'http://auth.test' }
 	}
 }));
@@ -42,8 +42,7 @@ beforeEach(() => {
 	sendEmail.mockReset().mockResolvedValue(undefined);
 	publish.mockReset();
 	claimCooldown.mockReset().mockResolvedValue(true);
-	config.ntfy.user = 'app';
-	config.ntfy.password = 'secret';
+	config.ntfy.token = 'tk_test';
 });
 
 it('mails the session address and ignores any recipient in the request', async () => {
@@ -58,9 +57,8 @@ it('allows one test mail per cooldown window', async () => {
 	expect(sendEmail).not.toHaveBeenCalled();
 });
 
-it('does not publish, and says why, while the app has no ntfy credential of its own', async () => {
-	config.ntfy.user = '';
-	config.ntfy.password = '';
+it('does not publish, and says why, while the environment has no ntfy token', async () => {
+	config.ntfy.token = '';
 	const response = await call(sendNotification as Handler);
 	expect(response.status).toBe(503);
 	expect(await response.json()).toMatchObject({ reason: 'unavailable' });
@@ -81,4 +79,14 @@ it('refuses to publish outside the app prefix, whatever calls it', async () => {
 	vi.stubGlobal('fetch', fetchMock);
 	await expect(realPublish('alerts', 't', 'm')).rejects.toThrow('outside the app prefix');
 	expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("publishes with the token of the app's own ntfy user", async () => {
+	const fetchMock = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 200 }));
+	vi.stubGlobal('fetch', fetchMock);
+	const response = await call(sendNotification as Handler);
+	expect(response.status).toBe(200);
+	const [url, init] = fetchMock.mock.calls[0]!;
+	expect(url).toBe(`http://ntfy.test/${topicFor('user-a')}`);
+	expect(new Headers(init.headers).get('authorization')).toBe('Bearer tk_test');
 });

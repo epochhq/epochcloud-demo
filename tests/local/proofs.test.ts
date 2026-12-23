@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vite-plus/test';
 
 vi.mock('$app/env/private', () => ({ PROMETHEUS_URL: 'http://prom.test' }));
-vi.mock('#lib/server/config.js', () => ({ config: { podNamespace: '' } }));
+const config = vi.hoisted(() => ({ podNamespace: '', entrypointUrl: '' }));
+vi.mock('#lib/server/config.js', () => ({ config }));
 
 import { PROOFS, evaluateProofs, judge } from '../../src/lib/server/proofs.js';
 import { namespaceFrom } from '../../src/lib/server/namespace.js';
@@ -16,6 +17,17 @@ it('limits every proof query to the namespace', () => {
 
 it('leaves kubelet health probes out of the request, error-share and latency proofs', () => {
 	for (const id of ['requests', 'error-share', 'p95']) expect(PROOFS.find((proof) => proof.id === id)?.query, id).toContain('/health');
+});
+
+it("names the app's own probe in the entrypoint count only where the app sends one", async () => {
+	const title = async (entrypointUrl: string) => {
+		config.entrypointUrl = entrypointUrl;
+		vi.resetModules();
+		const fresh = await import('../../src/lib/server/proofs.js');
+		return fresh.PROOFS.find((proof) => proof.id === 'entrypoint-requests')?.title;
+	};
+	expect(await title('https://demo-dev.test')).toBe("Requests that came through the entrypoint in the last 10 minutes (the app's own health probe included)");
+	expect(await title('')).toBe('Requests that came through the entrypoint in the last 10 minutes');
 });
 
 it('substitutes the namespace matcher and the service name exactly, and refuses a namespace that could end the quote', async () => {

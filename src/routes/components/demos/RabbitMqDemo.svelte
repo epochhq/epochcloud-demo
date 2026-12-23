@@ -81,23 +81,23 @@
 					</div>
 					<button
 						onclick={publish}
-						class="btn btn-primary btn-sm w-full">Publish</button
+						class="btn btn-primary btn-sm w-full"
 					>
+						Publish
+					</button>
 				</div>
 				<div class="form-col">
 					<span class="form-label">Consume</span>
 					<button
 						onclick={consume}
-						class="btn btn-outline btn-sm w-full">Check Buffer</button
+						class="btn btn-outline btn-sm w-full"
 					>
+						Check Buffer
+					</button>
 				</div>
 			</div>
 			{#if resultVisible}
-				<p
-					class="result"
-					class:ok={resultOk}
-					class:err={!resultOk}
-				>
+				<p class={['result', { ok: resultOk, err: !resultOk }]}>
 					{result}
 				</p>
 			{/if}

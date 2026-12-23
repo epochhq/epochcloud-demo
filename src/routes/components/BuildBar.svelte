@@ -74,8 +74,10 @@
 				<span class="build-label">Built</span>
 				<span
 					class="build-value"
-					title={buildTime}>{formatBuildAge(buildTime)}</span
+					title={buildTime}
 				>
+					{formatBuildAge(buildTime)}
+				</span>
 			</div>
 			<span class="build-sep"></span>
 			<div class="build-item">

@@ -26,6 +26,16 @@ export const MAIL_DEADLINE_MS = 3_000;
 /** Longest the broker may take to confirm a published message. */
 export const PUBLISH_CONFIRM_MS = 3_000;
 
+/** The first wait before another attempt to reach the broker; each failure doubles it, up to the second. */
+export const RECONNECT_INITIAL_MS = 1_000;
+export const RECONNECT_MAX_MS = 30_000;
+
+/**
+ * Longest the clients may take to say goodbye after the last request. With the
+ * adapter's 30 s for open requests it stays inside the pod's 60 s grace period.
+ */
+export const SHUTDOWN_CLOSE_MS = 10_000;
+
 /** Longest a whole status check (all of its upstream calls) may take. */
 export const STATUS_TIMEOUT_MS = 5_000;
 

@@ -1,5 +1,6 @@
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-grpc';
+import { log } from './logger.js';
 
 // SvelteKit 3 initializes runtime environment variables before loading
 // instrumentation.server.ts. Read the exporter endpoint directly here so
@@ -13,8 +14,7 @@ export const otelEndpoint = process.env.OTEL_EXPORTER_OTLP_ENDPOINT ?? '';
 let sdk: NodeSDK | undefined;
 
 /**
- * Starts OTLP span export, and stops the export queue on server shutdown so the
- * in-flight batch survives a pod rotation.
+ * Starts OTLP span export.
  *
  * A no-op when no endpoint is set, which keeps local runs off the exporter's
  * retry loop. Service name and resource attributes are not passed here:
@@ -29,13 +29,20 @@ let sdk: NodeSDK | undefined;
 export function startTracing(): void {
 	if (sdk || otelEndpoint === '') return;
 
-	const started = new NodeSDK({
+	sdk = new NodeSDK({
 		traceExporter: new OTLPTraceExporter({ url: otelEndpoint })
 	});
-	started.start();
-	sdk = started;
+	sdk.start();
+}
 
-	process.on('sveltekit:shutdown', async () => {
-		await started.shutdown();
-	});
+/**
+ * Sends the spans that still wait for their export, so that they survive a pod
+ * rotation. A collector that cannot be reached costs those spans and nothing else.
+ */
+export async function stopTracing(): Promise<void> {
+	try {
+		await sdk?.shutdown();
+	} catch (err) {
+		log('warn', 'Shutdown: the last spans did not reach the collector', { error: String(err) });
+	}
 }

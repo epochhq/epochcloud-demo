@@ -5,12 +5,14 @@ import { appInfo, httpRequestsTotal, httpRequestDuration, activeRequests } from 
 import { closeRabbit, initRabbitMQ } from '#lib/server/rabbitmq.js';
 import { closeValkey, initValkey } from '#lib/server/valkey.js';
 import { closeCnpg, initCnpg } from '#lib/server/cnpg.js';
+import { stopTracing } from '#lib/server/otel.js';
 import { initDefectDojo } from '#lib/server/defectdojo.js';
 import { initSmtp } from '#lib/server/smtp.js';
 import '#lib/server/checks.js';
 import { startSnapshots } from '#lib/server/snapshot.js';
 import { authorize, SIGN_IN_ROUTES } from '#lib/server/access.js';
 import { clientAddress } from '#lib/server/http.js';
+import { SHUTDOWN_CLOSE_MS } from '#lib/limits.js';
 
 // --- Initialization (runs once on server start) ---
 
@@ -43,6 +45,22 @@ async function init() {
 		1
 	);
 
+	// The adapter announces the shutdown, once, when no request is open any more. That
+	// can be while the connections below are still being made: a client that gives up
+	// on the first request leaves it running here with nobody waiting for it. So this
+	// listener comes before the first await. The process ends when every client has
+	// said goodbye, or at the limit: a server that hangs never confirms one. It does
+	// not wait until nothing keeps it alive any more, because gRPC leaves a name
+	// lookup behind that a slow DNS server holds open.
+	process.on('sveltekit:shutdown', async () => {
+		setTimeout(() => {
+			log('warn', 'Shutdown: a connection did not close in time, ending without it');
+			process.exit(0);
+		}, SHUTDOWN_CLOSE_MS);
+		await Promise.allSettled([closeRabbit(), closeValkey(), closeCnpg(), stopTracing()]);
+		process.exit(0);
+	});
+
 	// Initialize service connections
 	await initRabbitMQ();
 	await initValkey();
@@ -51,13 +69,8 @@ async function init() {
 	initSmtp();
 	if (!config.consumerMode) startSnapshots();
 
-	// Close the clients when the adapter announces shutdown.
-	process.on('sveltekit:shutdown', async () => {
-		await Promise.allSettled([closeRabbit(), closeValkey(), closeCnpg()]);
-	});
-
-	// The consumer subscribes inside connect(), on the first connection and on
-	// every reconnect.
+	// The consumer subscribes inside the recovery setup in rabbitmq.ts, on the
+	// first connection and after every recovery.
 	if (config.consumerMode) {
 		log('info', 'Consumer mode active - only /health and /metrics routes available');
 	}

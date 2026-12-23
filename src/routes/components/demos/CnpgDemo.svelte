@@ -81,15 +81,19 @@
 					</div>
 					<button
 						onclick={createItem}
-						class="btn btn-primary btn-sm w-full">Create</button
+						class="btn btn-primary btn-sm w-full"
 					>
+						Create
+					</button>
 				</div>
 				<div class="form-col">
 					<span class="form-label">Items</span>
 					<button
 						onclick={loadItems}
-						class="btn btn-secondary btn-sm w-full">Refresh</button
+						class="btn btn-secondary btn-sm w-full"
 					>
+						Refresh
+					</button>
 					<p class="hint">
 						When env-isolation lands, prod / staging / dev each have their own DB; PR previews share the dev DB. Compare these lists across envs to see
 						isolation.
@@ -125,11 +129,7 @@
 				{/if}
 			{/if}
 			{#if resultVisible}
-				<p
-					class="result"
-					class:ok={resultOk}
-					class:err={!resultOk}
-				>
+				<p class={['result', { ok: resultOk, err: !resultOk }]}>
 					{result}
 				</p>
 			{/if}
