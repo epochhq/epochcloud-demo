@@ -153,6 +153,8 @@ The Prometheus and Linkerd tabs render a data array of namespace-limited queries
 | `SMTP_HOST`                   | _(disabled)_        | Maddy SMTP relay host                                     |
 | `SMTP_PORT`                   | `587`               | SMTP port                                                 |
 | `SMTP_FROM`                   | _(email disabled)_  | Sender address; the test mail needs it                    |
+| `SMTP_USERNAME`               | _(no login)_        | Name the app logs in with at the relay                    |
+| `SMTP_PASSWORD`               | _(no login)_        | Password of that login; one without the other fails       |
 | `POD_NAMESPACE`               | pod DNS search path | Namespace the Prometheus proofs are limited to            |
 | `DEFECTDOJO_PRODUCT`          | `epochcloud-demo`   | The only product whose findings the page shows            |
 | `NTFY_URL`                    | _(disabled)_        | ntfy server; topics are `NTFY_TOPIC_PREFIX-<env>-...`     |
@@ -168,11 +170,11 @@ The Prometheus and Linkerd tabs render a data array of namespace-limited queries
 | `OTEL_RESOURCE_ATTRIBUTES`    |                     | Span resource attributes, read by the SDK                 |
 
 Every secret-backed variable (RabbitMQ, Valkey, `DATABASE_URL`,
-`DEFECTDOJO_TOKEN`, `NTFY_USER` / `NTFY_PASSWORD`, `CROWDSEC_BOUNCER_KEY`)
-also accepts a `<NAME>_FILE` variant naming a file to read the value from;
-when both are set the file wins. The charts use the `_FILE` form with mounted
-Secret volumes so secret values never sit in process env
-(`src/lib/server/secrets.ts`).
+`DEFECTDOJO_TOKEN`, `SMTP_USERNAME` / `SMTP_PASSWORD`, `NTFY_USER` /
+`NTFY_PASSWORD`, `CROWDSEC_BOUNCER_KEY`) also accepts a `<NAME>_FILE` variant
+naming a file to read the value from; when both are set the file wins. The
+charts use the `_FILE` form with mounted Secret volumes so secret values never
+sit in process env (`src/lib/server/secrets.ts`).
 
 Tracing is off when `OTEL_EXPORTER_OTLP_ENDPOINT` is unset, so local runs stay
 off the exporter's retry loop. The scheme is load-bearing: the OTLP gRPC

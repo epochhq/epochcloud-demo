@@ -103,6 +103,9 @@ export const config = {
 		host: env.SMTP_HOST || '',
 		port: parseInt(env.SMTP_PORT || '587'),
 		from: env.SMTP_FROM || '',
+		// The app's login at the relay. The relay takes no other sender from it than SMTP_FROM.
+		username: readSecret('SMTP_USERNAME') || '',
+		password: readSecret('SMTP_PASSWORD') || '',
 		get enabled() {
 			return !!(env.SMTP_HOST && env.SMTP_FROM);
 		}
