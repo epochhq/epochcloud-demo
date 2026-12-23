@@ -158,6 +158,7 @@ The Prometheus and Linkerd tabs render a data array of namespace-limited queries
 | `POD_NAMESPACE`               | pod DNS search path | Namespace the Prometheus proofs are limited to            |
 | `DEFECTDOJO_PRODUCT`          | `epochcloud-demo`   | The only product whose findings the page shows            |
 | `NTFY_URL`                    | _(disabled)_        | ntfy server; topics are `NTFY_TOPIC_PREFIX-<env>-...`     |
+| `NTFY_TOKEN`                  | _(no publishing)_   | Access token of the app's own ntfy user                   |
 | `NTFY_TOPIC_PREFIX`           | `epochcloud-demo`   | Prefix every published topic must start with              |
 | `FARO_RECEIVER_URL`           | _(relay disabled)_  | Collector the browser telemetry relay forwards to         |
 | `PROMETHEUS_URL`              | _(disabled)_        | Prometheus the proofs query                               |
@@ -170,8 +171,8 @@ The Prometheus and Linkerd tabs render a data array of namespace-limited queries
 | `OTEL_RESOURCE_ATTRIBUTES`    |                     | Span resource attributes, read by the SDK                 |
 
 Every secret-backed variable (RabbitMQ, Valkey, `DATABASE_URL`,
-`DEFECTDOJO_TOKEN`, `SMTP_USERNAME` / `SMTP_PASSWORD`, `NTFY_USER` /
-`NTFY_PASSWORD`, `CROWDSEC_BOUNCER_KEY`) also accepts a `<NAME>_FILE` variant
+`DEFECTDOJO_TOKEN`, `SMTP_USERNAME` / `SMTP_PASSWORD`, `NTFY_TOKEN`,
+`CROWDSEC_BOUNCER_KEY`) also accepts a `<NAME>_FILE` variant
 naming a file to read the value from; when both are set the file wins. The
 charts use the `_FILE` form with mounted Secret volumes so secret values never
 sit in process env (`src/lib/server/secrets.ts`).

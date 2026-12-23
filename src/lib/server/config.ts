@@ -131,9 +131,9 @@ export const config = {
 	// ntfy push notifications
 	ntfy: {
 		url: env.NTFY_URL || '',
-		user: readSecret('NTFY_USER') || '',
-		password: readSecret('NTFY_PASSWORD') || '',
-		// Every topic the app publishes to starts with this prefix. A per-app
+		// Access token of the app's own ntfy user.
+		token: readSecret('NTFY_TOKEN') || '',
+		// Every topic the app publishes to starts with this prefix. The app's
 		// ntfy user is granted write access to exactly `<prefix>-*`.
 		topicPrefix: env.NTFY_TOPIC_PREFIX || 'epochcloud-demo',
 		get enabled() {
