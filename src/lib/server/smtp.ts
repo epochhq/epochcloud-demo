@@ -17,8 +17,9 @@ export function initSmtp(): void {
 		host: config.smtp.host,
 		port: config.smtp.port,
 		secure: false, // STARTTLS
-		// Half a login is passed on too, so that nodemailer refuses it, for the check
-		// and for a mail. Left out, the app would go on without a login and say nothing.
+		// Half a login is passed on too, so that nodemailer refuses it at a relay that offers
+		// a login, for the check and for a mail. Left out, the app would go on without a login
+		// and say nothing. At a relay that offers none, nodemailer uses no login at all.
 		...(config.smtp.username || config.smtp.password ? { auth: { user: config.smtp.username, pass: config.smtp.password } } : {}),
 		// Nodemailer's own deadlines: a stalled relay ends the request instead
 		// of holding it past the server's idle timeout.
@@ -30,7 +31,7 @@ export function initSmtp(): void {
 	log('info', 'SMTP configured', { host: config.smtp.host, port: config.smtp.port });
 }
 
-/** Connect to the relay, complete the SMTP handshake and log in when there is a login: proves the relay is reachable and accepting. */
+/** Connect to the relay, complete the SMTP handshake and log in when there is a login and the relay offers one: proves the relay is reachable and accepting. */
 export async function verifySmtp(): Promise<void> {
 	if (!transporter) throw new Error('SMTP not configured');
 	await transporter.verify();

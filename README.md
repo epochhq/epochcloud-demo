@@ -153,8 +153,8 @@ The Prometheus and Linkerd tabs render a data array of namespace-limited queries
 | `SMTP_HOST`                   | _(disabled)_        | Maddy SMTP relay host                                     |
 | `SMTP_PORT`                   | `587`               | SMTP port                                                 |
 | `SMTP_FROM`                   | _(email disabled)_  | Sender address; the test mail needs it                    |
-| `SMTP_USERNAME`               | _(no login)_        | Name the app logs in with at the relay                    |
-| `SMTP_PASSWORD`               | _(no login)_        | Password of that login; one without the other fails       |
+| `SMTP_USERNAME`               | _(no login)_        | Login name, used only if the relay offers a login         |
+| `SMTP_PASSWORD`               | _(no login)_        | Its password; half a login fails if the relay offers one  |
 | `POD_NAMESPACE`               | pod DNS search path | Namespace the Prometheus proofs are limited to            |
 | `DEFECTDOJO_PRODUCT`          | `epochcloud-demo`   | The only product whose findings the page shows            |
 | `NTFY_URL`                    | _(disabled)_        | ntfy server; topics are `NTFY_TOPIC_PREFIX-<env>-...`     |
