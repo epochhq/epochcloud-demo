@@ -79,7 +79,8 @@
 	{:else if unconfirmed}
 		{const email = $derived(account.session?.user.email ?? account.pending)}
 		<p class="card-desc">
-			Confirm <strong>{email}</strong>: open the link in the mail we sent to it. The link signs you in. No mail? Check the spam folder, or have it sent again.
+			Confirm <strong>{email}</strong>: open the link in the mail we sent to it. Then sign in here if you are not signed in yet. No mail? Check the spam folder,
+			or have it sent again.
 		</p>
 		<div class="btn-row">
 			<button
