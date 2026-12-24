@@ -108,7 +108,15 @@
 		{/if}
 	</div>
 	<div class="pipeline">
-		{#each [{ name: 'Git Push', icon: '⬆' }, { name: 'Argo Workflows', icon: '⚙' }, { name: 'Harbor', icon: '📦' }, { name: 'Kargo', icon: '🚀' }, { name: 'ArgoCD', icon: '🔄' }] as step, i (step.name)}
+		{#each
+			[
+				{ name: 'Git Push', icon: '⬆' },
+				{ name: 'Argo Workflows', icon: '⚙' },
+				{ name: 'Harbor', icon: '📦' },
+				{ name: 'Kargo', icon: '🚀' },
+				{ name: 'ArgoCD', icon: '🔄' }
+			] as step, i (step.name)
+		}
 			{#if i > 0}<span class="pipe-connector"></span>{/if}
 			<div class="pipe-step">
 				<span class="pipe-icon">{step.icon}</span>
