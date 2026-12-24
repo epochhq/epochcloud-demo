@@ -1,4 +1,4 @@
-import client from 'prom-client';
+import client from '@prometheus-io/client';
 
 // Create a custom registry (don't pollute default)
 export const registry = new client.Registry();
