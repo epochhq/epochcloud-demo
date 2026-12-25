@@ -221,7 +221,8 @@ it('puts the response headers on what it answers, refusals included', async () =
 it('labels the metrics of a path the app does not route as /other, so a request cannot make a new series', async () => {
 	await run(event('/_app/immutable/chunks/never-seen-xyz.js')).done;
 	await run(event('/status/never-seen-xyz')).done;
-	const labels = (await httpRequestsTotal.get()).values.map((value) => String(value.labels.path));
+	// The client types the labels of one series as a union with a single name each.
+	const labels = (await httpRequestsTotal.get()).values.map((value) => String((value.labels as Partial<Record<string, string | number>>).path));
 	expect(labels).toContain('/other');
 	expect(labels).toContain('/status/:name');
 	expect(labels.filter((path) => path.includes('never-seen'))).toEqual([]);

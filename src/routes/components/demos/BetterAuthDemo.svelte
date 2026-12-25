@@ -65,9 +65,8 @@
 		<p class="card-desc">Session lookup failed: {account.problem}</p>
 	{:else if account.session && !unconfirmed}
 		<p class="card-desc">
-			Signed in as <strong>{account.session.user.name || account.session.user.email}</strong> ({account.session.user.email}). The session ends {expires(
-				account.session.expiresAt
-			)}.
+			Signed in as <strong>{account.session.user.name || account.session.user.email}</strong> ({account.session.user.email}). The session ends
+			{expires(account.session.expiresAt)}.
 		</p>
 		<button
 			class="btn btn-outline btn-sm"

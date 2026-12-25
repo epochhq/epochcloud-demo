@@ -14,7 +14,7 @@ SvelteKit 3 and Svelte 5 demo app for the EpochCloud Kubernetes platform.
 
 **Proof-of-concept app** demonstrating the complete EpochCloud deployment flow using **SvelteKit 3 and Svelte 5** (the production framework). Shows the same platform integrations as the Go test app:
 
-- **Prometheus metrics** via `prom-client` (`/metrics`)
+- **Prometheus metrics** via `@prometheus-io/client` (`/metrics`)
 - **Health probe** (`/health`)
 - **RabbitMQ** pub/sub demo via `amqplib`
 - **Valkey** cache demo via `ioredis`
@@ -44,7 +44,7 @@ epochcloud-demo/
 │   │       ├── config.ts         # Env var config
 │   │       ├── otel.ts           # OTLP span exporter setup
 │   │       ├── logger.ts         # Structured JSON logging
-│   │       ├── metrics.ts        # Prometheus metrics (prom-client)
+│   │       ├── metrics.ts        # Prometheus metrics (@prometheus-io/client)
 │   │       ├── rabbitmq.ts       # RabbitMQ client (amqplib)
 │   │       ├── valkey.ts         # Valkey client (ioredis)
 │   │       ├── defectdojo.ts     # DefectDojo API client
