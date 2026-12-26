@@ -33,7 +33,7 @@ defineChecks([
 		missing: 'RabbitMQ not configured',
 		run: async () => {
 			const status = await getRabbitStatus();
-			if (!status.connected) throw new Error('broker did not answer the queue probe');
+			if (!status.connected) throw new Error('no message went to the broker and back');
 		}
 	},
 	{ name: 'valkey', enabled: () => config.valkey.enabled, missing: 'Valkey not configured', run: pingValkey },

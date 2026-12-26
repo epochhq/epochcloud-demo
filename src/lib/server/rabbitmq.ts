@@ -1,4 +1,5 @@
-import amqplib, { type ChannelModel, type ConfirmChannel, type ConsumeMessage, type RecoveringChannelModel } from 'amqplib';
+import { randomUUID } from 'node:crypto';
+import amqplib, { type ChannelModel, type ConfirmChannel, type ConsumeMessage, type Options, type RecoveringChannelModel } from 'amqplib';
 import { config } from './config.js';
 import { PUBLISH_CONFIRM_MS, RECONNECT_INITIAL_MS, RECONNECT_MAX_MS, UPSTREAM_TIMEOUT_MS } from '../limits.js';
 import { withDeadline } from './http.js';
@@ -10,11 +11,9 @@ import { rabbitConnected, rabbitMessagesPublished, rabbitMessagesConsumed, rabbi
 let connection: RecoveringChannelModel | null = null;
 // The channel of a connection whose setup finished, and null at all other times.
 let channel: ConfirmChannel | null = null;
-const PUBLISH_CONFIRM_TIMEOUT_MS = PUBLISH_CONFIRM_MS;
+// The round trip of the status check on that channel.
+let probe: (() => Promise<void>) | null = null;
 const BROKER_PROBE_TIMEOUT_MS = 2000;
-
-const consumedMessages: Array<{ message: string; timestamp: string }> = [];
-const MAX_CONSUMED = 10;
 
 // amqplib waits for a reply as long as the connection lives, and a broker can keep
 // the connection up without answering.
@@ -42,6 +41,7 @@ async function setup(model: ChannelModel): Promise<void> {
 		if (ended) return;
 		ended = true;
 		channel = null;
+		probe = null;
 		rabbitConnected.set(0);
 		// Rejects when the connection is closed or closing already.
 		model.close().catch(() => {});
@@ -76,6 +76,7 @@ async function setup(model: ChannelModel): Promise<void> {
 		// during setup, so report this one.
 		if (ended) throw new Error('the channel or its consumer ended during setup');
 		channel = ch;
+		probe = createProbe(ch);
 		rabbitConnected.set(1);
 		log('info', 'RabbitMQ connected', { host: config.rabbitmq.host });
 	} catch (err) {
@@ -127,16 +128,8 @@ async function startConsumer(ch: ConfirmChannel, end: () => void): Promise<void>
 			end();
 			return;
 		}
-		const content = msg.content.toString();
-		consumedMessages.unshift({
-			message: content,
-			timestamp: new Date().toISOString()
-		});
-		if (consumedMessages.length > MAX_CONSUMED) {
-			consumedMessages.pop();
-		}
 		rabbitMessagesConsumed.inc();
-		// Acknowledge only after the message is recorded: a crash before this
+		// Acknowledge only after the message is counted: a crash before this
 		// line returns it to the queue instead of losing it.
 		ch.ack(msg);
 		log('info', 'RabbitMQ message consumed');
@@ -150,6 +143,13 @@ export function isConsuming(): boolean {
 	return config.consumerMode && channel !== null;
 }
 
+/** Resolves only on the broker's publish confirm; a nack or the end of the channel rejects. */
+function send(ch: ConfirmChannel, queue: string, message: string, options: Options.Publish): Promise<void> {
+	return new Promise((resolve, reject) => {
+		ch.sendToQueue(queue, Buffer.from(message), options, (err: Error | null) => (err ? reject(err) : resolve()));
+	});
+}
+
 export async function publishMessage(message: string): Promise<void> {
 	const ch = channel;
 	if (!ch) {
@@ -157,21 +157,7 @@ export async function publishMessage(message: string): Promise<void> {
 	}
 
 	try {
-		// Resolve only on the broker's publish confirm; a nack, channel
-		// death, or confirm timeout rejects so the caller sees the loss.
-		await new Promise<void>((resolve, reject) => {
-			const timer = setTimeout(() => {
-				reject(new Error(`publish confirm timed out after ${PUBLISH_CONFIRM_TIMEOUT_MS}ms`));
-			}, PUBLISH_CONFIRM_TIMEOUT_MS);
-			ch.sendToQueue(config.rabbitmq.queue, Buffer.from(message), { persistent: true }, (err) => {
-				clearTimeout(timer);
-				if (err) {
-					reject(err instanceof Error ? err : new Error(String(err)));
-				} else {
-					resolve();
-				}
-			});
-		});
+		await withDeadline(send(ch, config.rabbitmq.queue, message, { persistent: true }), PUBLISH_CONFIRM_MS, 'the broker');
 		rabbitMessagesPublished.inc();
 		log('info', 'RabbitMQ message published');
 	} catch (err) {
@@ -181,31 +167,48 @@ export async function publishMessage(message: string): Promise<void> {
 	}
 }
 
+// The status check of one channel: a message to a queue of its own and back. The
+// broker answers a queue lookup for any permission on the queue, so only a real
+// message shows that this app may publish and read. It never goes to the work
+// queue, whose length starts the consumer.
+function createProbe(ch: ConfirmChannel): () => Promise<void> {
+	let queue: string | undefined;
+	let running: Promise<void> | undefined;
+
+	const roundTrip = async (): Promise<void> => {
+		// The work queue has to exist too: the broker confirms a message for a queue
+		// that is gone, and drops it.
+		await ch.checkQueue(config.rabbitmq.queue);
+		// Exclusive: the broker deletes the queue with this connection. It holds one
+		// message at most, a new one pushing out the old, so nothing piles up in it.
+		queue ??= (await ch.assertQueue('', { exclusive: true, durable: false, maxLength: 1 })).queue;
+		const sent = randomUUID();
+		await send(ch, queue, sent, {});
+		const received = await ch.get(queue, { noAck: true });
+		if (!received || received.content.toString() !== sent) throw new Error('the message did not come back');
+	};
+
+	// Checks that overlap share one round trip, also one that outlasts their own
+	// limit: a broker that hangs is sent no further message until it answers or the
+	// channel ends.
+	return () =>
+		(running ??= roundTrip().finally(() => {
+			running = undefined;
+		}));
+}
+
 async function probeBroker(): Promise<boolean> {
-	const ch = channel;
-	if (!ch) return false;
-	// checkQueue is a broker round-trip: it resolves only when the broker
-	// answers, so it proves reachability rather than object existence.
-	return new Promise<boolean>((resolve) => {
-		const timer = setTimeout(() => resolve(false), BROKER_PROBE_TIMEOUT_MS);
-		ch.checkQueue(config.rabbitmq.queue).then(
-			() => {
-				clearTimeout(timer);
-				resolve(true);
-			},
-			() => {
-				clearTimeout(timer);
-				resolve(false);
-			}
-		);
-	});
+	if (!probe) return false;
+	try {
+		await withDeadline(probe(), BROKER_PROBE_TIMEOUT_MS, 'the broker');
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 export async function getRabbitStatus() {
-	return {
-		connected: await probeBroker(),
-		consumed_messages: [...consumedMessages]
-	};
+	return { connected: await probeBroker() };
 }
 
 export async function getQueueInfo() {
@@ -228,5 +231,6 @@ export async function closeRabbit(): Promise<void> {
 	const conn = connection;
 	connection = null;
 	channel = null;
+	probe = null;
 	await conn?.close();
 }

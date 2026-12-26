@@ -75,6 +75,6 @@ export const HANDLER_WAITS: Record<string, number[]> = {
 	'/ntfy/send': [WITH_SESSION, UPSTREAM_TIMEOUT_MS, UPSTREAM_TIMEOUT_MS],
 	'/ntfy/topic': [WITH_SESSION],
 	'/prometheus/increment': [WITH_SESSION],
-	'/rabbitmq/consume': [WITH_SESSION, 2_000, UPSTREAM_TIMEOUT_MS],
-	'/rabbitmq/publish': [WITH_SESSION, PUBLISH_CONFIRM_MS]
+	'/rabbitmq/publish': [WITH_SESSION, PUBLISH_CONFIRM_MS],
+	'/rabbitmq/queue': [WITH_SESSION, UPSTREAM_TIMEOUT_MS]
 };
