@@ -49,12 +49,6 @@
 			"description": "Nix installer tool updates observe the shared release waiting period.",
 			"matchPackageNames": ["containerbase/nix-prebuild"],
 			"minimumReleaseAge": "14 days"
-		},
-		{
-			"description": "A tool constraint is a plain version with no place for a digest, so it is updated and never pinned.",
-			"matchManagers": ["renovate-config"],
-			"pinDigests": false,
-			"minimumReleaseAge": "14 days"
 		}
 	],
 	"customManagers": [
