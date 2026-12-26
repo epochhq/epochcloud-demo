@@ -281,7 +281,7 @@ checks every route module against it.
 | `/email/send`                         | POST      | signed in | Test mail to the session's own address                           |
 | `/ntfy/send`, `/ntfy/topic`           | POST, GET | signed in | Test notification to the user's own topic, and that topic        |
 | `/rabbitmq/publish`                   | POST      | signed in | Publish a message to the queue                                   |
-| `/rabbitmq/consume`                   | GET       | signed in | Queue depth and consumed messages                                |
+| `/rabbitmq/queue`                     | GET       | signed in | Messages waiting in the queue and its number of consumers        |
 | `/cache/set`, `/cache/get`            | POST, GET | signed in | Write or read a key under the `demo:` prefix                     |
 | `/cnpg/items`                         | GET, POST | signed in | List or add demo items                                           |
 | `/cnpg/items/delete`                  | POST      | signed in | Delete one demo item                                             |

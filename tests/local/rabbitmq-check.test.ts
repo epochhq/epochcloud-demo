@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test';
-import { Broker, getEmpty } from './amqp-broker.js';
+import { Broker, getEmpty, queueOk } from './amqp-broker.js';
 
 // The status check of the RabbitMQ card, with the real amqplib against a broker on
 // loopback: a message has to go to the broker and come back, on a queue of the
 // check's own. The tests wait for what the app logs and what the broker receives,
-// and the check's time limit runs on a fake clock.
+// and the check's time limit runs on a fake clock. The card's queue button is here too.
 
 const { config, log, consumed } = vi.hoisted(() => ({
 	config: {
@@ -67,7 +67,7 @@ afterEach(async () => {
 
 it('sends a message to a queue of its own and reads it back, and never uses the work queue', async () => {
 	await connect();
-	expect(await check()).toBe(true);
+	expect(await rabbit.getRabbitStatus()).toEqual({ connected: true });
 	const { published, queues } = broker.connections[0]!;
 	expect(published).toHaveLength(1);
 	expect([...queues.keys()]).toEqual([published[0]!.queue]);
@@ -168,4 +168,22 @@ it('works beside the consumer, which does not get the message', async () => {
 	expect(rabbit.isConsuming()).toBe(true);
 	expect(consumed).not.toHaveBeenCalled();
 	expect(broker.connections[0]?.received).not.toContain('BasicAck');
+});
+
+it('answers the queue button with what waits in the work queue and who consumes it, and sends no message', async () => {
+	const { GET } = await import('../../src/routes/rabbitmq/queue/+server.js');
+	const unreachable = await GET({} as never);
+	expect(unreachable.status).toBe(502);
+	expect(await unreachable.json()).toMatchObject({ success: false });
+
+	await connect();
+	broker.script = ({ socket }, received) => {
+		if (received !== 'QueueDeclare') return;
+		socket.write(queueOk('q', 3, 1));
+		return true;
+	};
+	const answer = await GET({} as never);
+	expect(answer.status).toBe(200);
+	expect(await answer.json()).toEqual({ success: true, messageCount: 3, consumerCount: 1, timestamp: expect.any(String) });
+	expect(broker.connections[0]?.published).toEqual([]);
 });

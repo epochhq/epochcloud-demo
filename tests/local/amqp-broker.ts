@@ -44,7 +44,7 @@ export const channelClose = (replyCode = 404, replyText = 'NOT_FOUND', classId =
 	method('ChannelClose', { replyCode, replyText, classId, methodId }, 1);
 /** Cancels the consumer, as RabbitMQ does when the queue is deleted; the channel stays open. */
 export const cancel = (): Buffer => method('BasicCancel', { consumerTag: 'c', nowait: true }, 1);
-export const queueOk = (queue = 'q'): Buffer => method('QueueDeclareOk', { queue, messageCount: 0, consumerCount: 0 }, 1);
+export const queueOk = (queue = 'q', messageCount = 0, consumerCount = 0): Buffer => method('QueueDeclareOk', { queue, messageCount, consumerCount }, 1);
 export const getEmpty = (): Buffer => method('BasicGetEmpty', { clusterId: '' }, 1);
 export const consumeOk = (): Buffer => method('BasicConsumeOk', { consumerTag: 'c' }, 1);
 

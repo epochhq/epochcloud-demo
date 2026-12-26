@@ -90,7 +90,7 @@ const METRIC_PATHS = [
 	'/cache/get',
 	'/cache/set',
 	'/rabbitmq/publish',
-	'/rabbitmq/consume',
+	'/rabbitmq/queue',
 	'/cnpg/items',
 	'/cnpg/items/delete',
 	'/knative/invoke',

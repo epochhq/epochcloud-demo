@@ -15,9 +15,6 @@ let channel: ConfirmChannel | null = null;
 let probe: (() => Promise<void>) | null = null;
 const BROKER_PROBE_TIMEOUT_MS = 2000;
 
-const consumedMessages: Array<{ message: string; timestamp: string }> = [];
-const MAX_CONSUMED = 10;
-
 // amqplib waits for a reply as long as the connection lives, and a broker can keep
 // the connection up without answering.
 const answer = <T>(reply: Promise<T>): Promise<T> => withDeadline(reply, UPSTREAM_TIMEOUT_MS, 'the broker');
@@ -131,16 +128,8 @@ async function startConsumer(ch: ConfirmChannel, end: () => void): Promise<void>
 			end();
 			return;
 		}
-		const content = msg.content.toString();
-		consumedMessages.unshift({
-			message: content,
-			timestamp: new Date().toISOString()
-		});
-		if (consumedMessages.length > MAX_CONSUMED) {
-			consumedMessages.pop();
-		}
 		rabbitMessagesConsumed.inc();
-		// Acknowledge only after the message is recorded: a crash before this
+		// Acknowledge only after the message is counted: a crash before this
 		// line returns it to the queue instead of losing it.
 		ch.ack(msg);
 		log('info', 'RabbitMQ message consumed');
@@ -219,10 +208,7 @@ async function probeBroker(): Promise<boolean> {
 }
 
 export async function getRabbitStatus() {
-	return {
-		connected: await probeBroker(),
-		consumed_messages: [...consumedMessages]
-	};
+	return { connected: await probeBroker() };
 }
 
 export async function getQueueInfo() {
