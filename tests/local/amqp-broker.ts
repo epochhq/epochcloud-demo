@@ -155,6 +155,9 @@ export class Broker {
 				return method('ConfirmSelectOk', {}, 1);
 			case 'QueueDeclare': {
 				if (fields.passive) return this.queueExists ? queueOk() : channelClose();
+				// RabbitMQ ends the connection over a transient queue that is not exclusive. A durable
+				// one is refused here too: a queue of the app's own has to go with its connection.
+				if (!fields.exclusive) return connectionClose(541, 'INTERNAL_ERROR');
 				const queue = fields.queue || `amq.gen-${queues.size + 1}`;
 				queues.set(queue, { maxLength: Number(fields.arguments?.['x-max-length'] ?? Infinity), messages: [] });
 				return queueOk(queue);
