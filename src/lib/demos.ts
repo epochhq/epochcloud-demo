@@ -10,7 +10,7 @@ export interface DemoTab {
 const n = (value: unknown) => Number(value ?? 0);
 
 export const DEMOS: DemoTab[] = [
-	{ id: 'rabbitmq', label: 'RabbitMQ', statusUrl: '/status/rabbitmq', describe: () => 'Broker answered a queue probe' },
+	{ id: 'rabbitmq', label: 'RabbitMQ', statusUrl: '/status/rabbitmq', describe: () => 'A message went to the broker and back' },
 	{ id: 'valkey', label: 'Valkey', statusUrl: '/status/valkey', describe: () => 'PING answered PONG' },
 	{ id: 'cnpg', label: 'CNPG', statusUrl: '/status/cnpg', describe: (d) => `Query answered, ${n(d.items)} items` },
 	{ id: 'email', label: 'Email', statusUrl: '/status/email', describe: () => 'Mail relay accepted the SMTP handshake' },
