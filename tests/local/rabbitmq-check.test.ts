@@ -4,7 +4,8 @@ import { Broker, getEmpty, queueOk } from './amqp-broker.js';
 // The status check of the RabbitMQ card, with the real amqplib against a broker on
 // loopback: a message has to go to the broker and come back, on a queue of the
 // check's own. The tests wait for what the app logs and what the broker receives,
-// and the check's time limit runs on a fake clock. The card's queue button is here too.
+// and the app's time limits run on a fake clock, so a slow machine changes no result.
+// The card's queue button is here too.
 
 const { config, log, consumed } = vi.hoisted(() => ({
 	config: {
@@ -15,8 +16,13 @@ const { config, log, consumed } = vi.hoisted(() => ({
 	consumed: vi.fn()
 }));
 
-// The next connection follows a lost one without a delay.
-vi.mock('#lib/limits.js', async (original) => ({ ...(await original<typeof import('../../src/lib/limits.js')>()), RECONNECT_INITIAL_MS: 0 }));
+// The next connection follows a lost one without a delay. amqplib leaves the limit of
+// the handshake to the socket, which no fake clock reaches: an hour keeps it out of a test.
+vi.mock('#lib/limits.js', async (original) => ({
+	...(await original<typeof import('../../src/lib/limits.js')>()),
+	UPSTREAM_TIMEOUT_MS: 3_600_000,
+	RECONNECT_INITIAL_MS: 0
+}));
 vi.mock('#lib/server/config.js', () => ({ config }));
 vi.mock('#lib/server/logger.js', () => ({ log }));
 vi.mock('#lib/server/metrics.js', () => ({
@@ -40,6 +46,8 @@ const nextConnection = () =>
 	new Promise<void>((resolve) => {
 		log.mockImplementation((_level: string, message: string) => {
 			if (message === 'RabbitMQ connected') resolve();
+			// amqplib sets the timer of the next attempt right after this message.
+			if (message === 'RabbitMQ connection lost, recovering') void Promise.resolve().then(() => vi.advanceTimersByTime(0));
 		});
 	});
 const connect = async () => {
@@ -57,12 +65,13 @@ beforeEach(async () => {
 	await broker.start();
 	config.rabbitmq.port = broker.port;
 	rabbit = await import('../../src/lib/server/rabbitmq.js');
+	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 });
 
 afterEach(async () => {
-	vi.useRealTimers();
 	void rabbit.closeRabbit();
 	await broker.stop();
+	vi.useRealTimers();
 });
 
 it('sends a message to a queue of its own and reads it back, and never uses the work queue', async () => {
@@ -125,7 +134,6 @@ it('ends at its limit when the broker hangs, sends nothing more while it does, a
 			return true;
 		};
 	});
-	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 	const first = check();
 	await hangs;
 	await vi.advanceTimersByTimeAsync(CHECK_LIMIT_MS);
