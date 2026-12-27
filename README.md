@@ -107,7 +107,7 @@ model is documented in the epochcloud repo: keyless-signing.md.
 
 The anonymous page reads a status snapshot that the server refreshes itself
 (`src/lib/server/snapshot.ts`, `checks.ts`): loading the page causes no upstream
-call. A check without configuration, Prometheus data or enough traffic
+call. When CrowdSec or DefectDojo has no Prometheus data, its check
 answers 200 with
 `state: not-running`, never a 5xx. The four sign-in routes are anonymous on
 purpose: they take an email address and call BetterAuth for a visitor without a
