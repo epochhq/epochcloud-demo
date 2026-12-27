@@ -9,9 +9,6 @@ const { clients } = vi.hoisted(() => ({ clients: [] as Array<{ options: Record<s
 vi.mock('$app/env/private', () => ({
 	BETTERAUTH_URL: '',
 	CONSUMER_MODE: '',
-	CROWDSEC_LAPI_URL: '',
-	DEFECTDOJO_PRODUCT: '',
-	DEFECTDOJO_URL: '',
 	ENTRYPOINT_URL: '',
 	ENVIRONMENT: '',
 	FARO_ENABLED: '',

@@ -8,7 +8,6 @@ vi.mock('#lib/server/valkey.js', () => ({ pingValkey: vi.fn() }));
 vi.mock('#lib/server/cnpg.js', () => ({ getCnpgStatus: vi.fn() }));
 vi.mock('#lib/server/smtp.js', () => ({ verifySmtp: vi.fn() }));
 vi.mock('#lib/server/knative.js', () => ({ invokeFibonacci: vi.fn() }));
-vi.mock('#lib/server/defectdojo.js', () => ({ getDefectDojoSummary: vi.fn() }));
 
 import '../../src/lib/server/checks.js';
 import { refresh, snapshotResponse } from '../../src/lib/server/snapshot.js';
@@ -290,3 +289,46 @@ it('connects the proofs check when Prometheus answers, even with no data', async
 	expect(response.status).toBe(200);
 	expect(await response.json()).toMatchObject({ connected: true });
 });
+
+function securityMetrics(up: string | null, local: string | null = '3') {
+	vi.stubGlobal('fetch', async (url: string) => {
+		const q = new globalThis.URL(url).searchParams.get('query');
+		const sample = (value: string, origin = '') => ({ metric: { origin, reason: 'internal' }, value: [0, value] });
+		const targets = ['max(up{namespace="crowdsec",job="crowdsec-service"})', 'max(up{namespace="defectdojo",job="defectdojo-django"})'];
+		if (q && targets.includes(q)) return Response.json({ status: 'success', data: { result: up === null ? [] : [sample(up)] } });
+		if (q?.startsWith('max by (origin) (sum by (origin, pod) (cs_active_decisions{') && q.includes('action="ban"')) {
+			return Response.json({ status: 'success', data: { result: [sample('17', 'CAPI'), ...(local === null ? [] : [sample(local, 'crowdsec')])] } });
+		}
+		throw new Error('unexpected query');
+	});
+}
+
+it('returns only public status and the two aggregate block counts', async () => {
+	securityMetrics('1');
+	expect(await refresh('crowdsec', 1)).toEqual({ connected: true, checkedAt: 1, community: 17, local: 3 });
+	expect(await refresh('defectdojo', 1)).toEqual({ connected: true, checkedAt: 1 });
+});
+
+it('distinguishes a reported zero from a missing block count', async () => {
+	securityMetrics('1', '0');
+	expect(await refresh('crowdsec')).toMatchObject({ connected: true, local: 0 });
+	securityMetrics('1', null);
+	expect(await refresh('crowdsec')).toMatchObject({ connected: false, state: 'not-running' });
+});
+
+for (const name of ['crowdsec', 'defectdojo']) {
+	it(`reports a measured outage for ${name}`, async () => {
+		securityMetrics('0');
+		expect(await refresh(name)).toMatchObject({ connected: false, error: 'the check failed' });
+	});
+	it(`reports ${name} unavailable when the series disappears`, async () => {
+		securityMetrics(null);
+		expect(await refresh(name)).toMatchObject({ connected: false, state: 'not-running' });
+	});
+	it(`reports ${name} unavailable when Prometheus cannot answer`, async () => {
+		vi.stubGlobal('fetch', async () => {
+			throw new Error('offline');
+		});
+		expect(await refresh(name)).toMatchObject({ connected: false, state: 'not-running' });
+	});
+}

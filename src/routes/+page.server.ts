@@ -17,13 +17,11 @@ export const load: PageServerLoad = async ({ url }) => {
 			rabbitmq: config.rabbitmq.enabled,
 			valkey: config.valkey.enabled,
 			cnpg: config.cnpg.enabled,
-			defectdojo: config.defectdojo.enabled,
 			smtp: config.smtp.enabled,
 			betterauth: config.betterauth.enabled,
 			gofeatureflag: config.gofeatureflag.enabled,
 			ntfy: config.ntfy.enabled,
-			knative: config.knative.enabled,
-			crowdsec: config.crowdsec.enabled
+			knative: config.knative.enabled
 		},
 		faro: config.faro.enabled
 	};

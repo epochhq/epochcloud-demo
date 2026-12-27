@@ -1,7 +1,6 @@
 import { networkInterfaces } from 'node:os';
 import { config } from './config.js';
 import { getCnpgStatus } from './cnpg.js';
-import { getDefectDojoSummary } from './defectdojo.js';
 import { upstream } from './http.js';
 import { invokeFibonacci } from './knative.js';
 import { getRabbitStatus } from './rabbitmq.js';
@@ -10,7 +9,7 @@ import { pingValkey } from './valkey.js';
 import { currentNamespace } from './namespace.js';
 import { entrypointEnabled, probeEntrypoint } from './entrypoint.js';
 import { evaluateProofs } from './proofs.js';
-import { prometheusEnabled } from './prometheus.js';
+import { prometheusEnabled, query } from './prometheus.js';
 import { NotRunning, defineChecks } from './snapshot.js';
 
 /**
@@ -21,6 +20,31 @@ export function podAddress(): string {
 	for (const entries of Object.values(networkInterfaces()))
 		for (const entry of entries ?? []) if (entry.family === 'IPv4' && !entry.internal) return entry.address;
 	return '127.0.0.1';
+}
+
+// A missing series gives no verdict on the service. Only a measured zero
+// means every replica failed its scrape.
+async function scrapeStatus(target: string) {
+	const [state] = await query(`max(up{${target}})`).catch(() => []);
+	if (state?.value === 0) throw new Error('All targets are down');
+	if (state?.value !== 1) throw new NotRunning('Unavailable: no scrape status');
+}
+
+// Each LAPI replica exports the same decisions. Sum the series on one
+// replica at a time, then take the largest reported count per origin.
+async function crowdSecStatus() {
+	const [, counts] = await Promise.all([
+		scrapeStatus('namespace="crowdsec",job="crowdsec-service"'),
+		query(
+			'max by (origin) (sum by (origin, pod) (cs_active_decisions{namespace="crowdsec",job="crowdsec-service",action="ban",origin=~"CAPI|crowdsec"}))'
+		).catch(() => [])
+	]);
+	const blocks = (origin: string) => {
+		const value = counts.find((sample) => sample.labels.origin === origin)?.value;
+		if (value === undefined || !Number.isSafeInteger(value) || value < 0) throw new NotRunning('Unavailable: incomplete block counts');
+		return value;
+	};
+	return { community: blocks('CAPI'), local: blocks('crowdsec') };
 }
 
 // Every integration the page reports on, as data. Each run proves its
@@ -59,21 +83,16 @@ defineChecks([
 	},
 	{
 		name: 'crowdsec',
-		enabled: () => config.crowdsec.enabled && !!config.crowdsec.bouncerKey,
-		missing: 'Unavailable: needs a per-app read-only key from the platform',
-		// A decisions lookup with the bouncer key succeeds only when the LAPI is up
-		// and accepts the key, which /health does not prove.
-		run: async () => {
-			const resp = await upstream(`${config.crowdsec.lapiUrl}/v1/decisions?ip=127.0.0.1`, { headers: { 'X-Api-Key': config.crowdsec.bouncerKey } });
-			if (!resp.ok) throw new Error(`LAPI answered ${resp.status} to the bouncer key`);
-		}
+		enabled: prometheusEnabled,
+		missing: 'Unavailable: Prometheus is not configured',
+		run: crowdSecStatus
 	},
 	{
 		name: 'defectdojo',
-		enabled: () => config.defectdojo.enabled,
-		missing: 'Unavailable: the platform offers apps no read-only DefectDojo identity yet',
+		enabled: prometheusEnabled,
+		missing: 'Unavailable: Prometheus is not configured',
 		everyMs: 60_000,
-		run: async () => ({ ...(await getDefectDojoSummary()) })
+		run: () => scrapeStatus('namespace="defectdojo",job="defectdojo-django"')
 	},
 	{
 		name: 'featureflags',
