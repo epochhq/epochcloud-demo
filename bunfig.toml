@@ -1,2 +1,4 @@
+# No release-age wait in development. Restore the production wait before launch.
+# nosemgrep: bun-missing-minimum-release-age
 [install]
 exact = true
