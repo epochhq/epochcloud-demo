@@ -11,7 +11,6 @@ vi.mock('#lib/server/rabbitmq.js', () => ({ initRabbitMQ: vi.fn(), closeRabbit: 
 vi.mock('#lib/server/valkey.js', () => ({ initValkey, closeValkey: goodbye.valkey }));
 vi.mock('#lib/server/cnpg.js', () => ({ initCnpg: vi.fn(), closeCnpg: goodbye.cnpg }));
 vi.mock('#lib/server/otel.js', () => ({ stopTracing: goodbye.tracing }));
-vi.mock('#lib/server/defectdojo.js', () => ({ initDefectDojo: vi.fn() }));
 vi.mock('#lib/server/smtp.js', () => ({ initSmtp: vi.fn() }));
 vi.mock('#lib/server/checks.js', () => ({}));
 vi.mock('#lib/server/snapshot.js', () => ({ startSnapshots: vi.fn() }));

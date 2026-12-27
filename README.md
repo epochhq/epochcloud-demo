@@ -8,7 +8,7 @@ SvelteKit 3 and Svelte 5 demo app for the EpochCloud Kubernetes platform.
 | :----------------------------------------------- | :------------------------------------------------------------ |
 | [🧪 Demo (Prod)](https://demo.<your-domain>)     | [☁️ EpochCloud Infra](https://github.com/EpochBoy/epochcloud) |
 | [🔬 Staging](https://demo-staging.<your-domain>) |                                                               |
-| [🧑‍💻 Dev](https://demo-dev.<your-domain>)         |                                                               |
+| [💻 Dev](https://demo-dev.<your-domain>)         |                                                               |
 
 ## Purpose
 
@@ -18,7 +18,8 @@ SvelteKit 3 and Svelte 5 demo app for the EpochCloud Kubernetes platform.
 - **Health probe** (`/health`)
 - **RabbitMQ** pub/sub demo via `amqplib`
 - **Valkey** cache demo via `ioredis`
-- **DefectDojo** security status API client
+- **CrowdSec and DefectDojo** scrape status from Prometheus, with
+  aggregate CrowdSec block counts
 - **Email** via Maddy SMTP relay (nodemailer)
 - **BetterAuth** HTTP status and session forwarding to the standalone auth server
 - **Structured logging** (JSON via custom logger)
@@ -47,7 +48,6 @@ epochcloud-demo/
 │   │       ├── metrics.ts        # Prometheus metrics (@prometheus-io/client)
 │   │       ├── rabbitmq.ts       # RabbitMQ client (amqplib)
 │   │       ├── valkey.ts         # Valkey client (ioredis)
-│   │       ├── defectdojo.ts     # DefectDojo API client
 │   │       └── smtp.ts           # Email via nodemailer
 │   └── routes/
 │       ├── +page.svelte          # Landing page (glassmorphism UI)
@@ -107,8 +107,8 @@ model is documented in the epochcloud repo: keyless-signing.md.
 
 The anonymous page reads a status snapshot that the server refreshes itself
 (`src/lib/server/snapshot.ts`, `checks.ts`): loading the page causes no upstream
-call, and a check that did not run (not configured, unavailable until the
-platform offers a credential, no traffic yet) answers 200 with
+call. When CrowdSec or DefectDojo has no Prometheus data, its check
+answers 200 with
 `state: not-running`, never a 5xx. The four sign-in routes are anonymous on
 purpose: they take an email address and call BetterAuth for a visitor without a
 session, with the caller's address so BetterAuth's own limits count per visitor.
@@ -148,20 +148,17 @@ The Prometheus and Linkerd tabs render a data array of namespace-limited queries
 | `VALKEY_PASSWORD`             |                     | Valkey password                                           |
 | `VALKEY_KEY_PREFIX`           |                     | Prefix added to every key; unset adds none                |
 | `VALKEY_DATABASE`             | `0`                 | Valkey DB number                                          |
-| `DEFECTDOJO_URL`              | _(disabled)_        | DefectDojo API URL                                        |
-| `DEFECTDOJO_TOKEN`            |                     | DefectDojo API token                                      |
 | `SMTP_HOST`                   | _(disabled)_        | Maddy SMTP relay host                                     |
 | `SMTP_PORT`                   | `587`               | SMTP port                                                 |
 | `SMTP_FROM`                   | _(email disabled)_  | Sender address; the test mail needs it                    |
 | `SMTP_USERNAME`               | _(no login)_        | Login name, used only if the relay offers a login         |
 | `SMTP_PASSWORD`               | _(no login)_        | Its password; half a login fails if the relay offers one  |
 | `POD_NAMESPACE`               | pod DNS search path | Namespace the Prometheus proofs are limited to            |
-| `DEFECTDOJO_PRODUCT`          | `epochcloud-demo`   | The only product whose findings the page shows            |
 | `NTFY_URL`                    | _(disabled)_        | ntfy server; topics are `NTFY_TOPIC_PREFIX-<env>-...`     |
 | `NTFY_TOKEN`                  | _(no publishing)_   | Access token of the app's own ntfy user                   |
 | `NTFY_TOPIC_PREFIX`           | `epochcloud-demo`   | Prefix every published topic must start with              |
 | `FARO_RECEIVER_URL`           | _(relay disabled)_  | Collector the browser telemetry relay forwards to         |
-| `PROMETHEUS_URL`              | _(disabled)_        | Prometheus the proofs query                               |
+| `PROMETHEUS_URL`              | _(disabled)_        | Prometheus for proofs and security cards                  |
 | `ENTRYPOINT_URL`              | _(no probe)_        | Public address the Linkerd check requests through Traefik |
 | `BETTERAUTH_URL`              | _(disabled)_        | BetterAuth server URL                                     |
 | `RYBBIT_SITE_ID`              |                     | Rybbit analytics site ID                                  |
@@ -171,9 +168,8 @@ The Prometheus and Linkerd tabs render a data array of namespace-limited queries
 | `OTEL_RESOURCE_ATTRIBUTES`    |                     | Span resource attributes, read by the SDK                 |
 
 Every secret-backed variable (RabbitMQ, Valkey, `DATABASE_URL`,
-`DEFECTDOJO_TOKEN`, `SMTP_USERNAME` / `SMTP_PASSWORD`, `NTFY_TOKEN`,
-`CROWDSEC_BOUNCER_KEY`) also accepts a `<NAME>_FILE` variant
-naming a file to read the value from; when both are set the file wins. The
+`SMTP_USERNAME` / `SMTP_PASSWORD`, `NTFY_TOKEN`) also accepts a
+`<NAME>_FILE` variant. If both are set, the file wins. The
 charts use the `_FILE` form with mounted Secret volumes so secret values never
 sit in process env (`src/lib/server/secrets.ts`).
 

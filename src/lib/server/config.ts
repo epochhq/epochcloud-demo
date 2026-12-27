@@ -10,7 +10,6 @@ import { readSecret } from './secrets.js';
 const rabbitmqHost = readSecret('RABBITMQ_HOST') || '';
 const valkeyHost = readSecret('VALKEY_HOST') || '';
 const databaseUrl = readSecret('DATABASE_URL') || '';
-const defectdojoToken = readSecret('DEFECTDOJO_TOKEN') || '';
 
 export const config = {
 	// Build info - stamped at `vite build` time via the `define` constants in
@@ -78,17 +77,6 @@ export const config = {
 		}
 	},
 
-	// DefectDojo
-	defectdojo: {
-		url: env.DEFECTDOJO_URL || '',
-		token: defectdojoToken,
-		// The product whose findings the page shows; other tenants' stay hidden.
-		product: env.DEFECTDOJO_PRODUCT || 'epochcloud-demo',
-		get enabled() {
-			return !!(env.DEFECTDOJO_URL && defectdojoToken);
-		}
-	},
-
 	// Rybbit analytics
 	rybbit: {
 		siteId: env.RYBBIT_SITE_ID || '',
@@ -146,15 +134,6 @@ export const config = {
 		fibonacciUrl: env.KNATIVE_FIBONACCI_URL || '',
 		get enabled() {
 			return !!env.KNATIVE_FIBONACCI_URL;
-		}
-	},
-
-	// CrowdSec LAPI
-	crowdsec: {
-		lapiUrl: env.CROWDSEC_LAPI_URL || '',
-		bouncerKey: readSecret('CROWDSEC_BOUNCER_KEY') || '',
-		get enabled() {
-			return !!env.CROWDSEC_LAPI_URL;
 		}
 	},
 

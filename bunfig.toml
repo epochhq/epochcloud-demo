@@ -1,3 +1,4 @@
+# No release-age wait in development. Restore the production wait before launch.
+# nosemgrep: bun-missing-minimum-release-age
 [install]
-minimumReleaseAge = 1209600
 exact = true

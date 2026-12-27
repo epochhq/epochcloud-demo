@@ -90,12 +90,9 @@
 		{:else if activeDemo === 'betterauth'}
 			<BetterAuthDemo enabled={data.features.betterauth} />
 		{:else if activeDemo === 'crowdsec'}
-			<CrowdSecDemo enabled={data.features.crowdsec} />
+			<CrowdSecDemo />
 		{:else if activeDemo === 'defectdojo'}
-			<DefectDojoDemo
-				enabled={data.features.defectdojo}
-				domain={data.domain}
-			/>
+			<DefectDojoDemo domain={data.domain} />
 		{:else if activeDemo === 'prometheus'}
 			<PrometheusDemo />
 		{:else if activeDemo === 'linkerd'}

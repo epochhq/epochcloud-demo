@@ -15,14 +15,13 @@ export const DEMOS: DemoTab[] = [
 	{ id: 'cnpg', label: 'CNPG', statusUrl: '/status/cnpg', describe: (d) => `Query answered, ${n(d.items)} items` },
 	{ id: 'email', label: 'Email', statusUrl: '/status/email', describe: () => 'Mail relay accepted the SMTP handshake' },
 	{ id: 'betterauth', label: 'Account', statusUrl: '/status/betterauth', describe: () => 'BetterAuth checked a sign-in against its database' },
-	{ id: 'crowdsec', label: 'CrowdSec', statusUrl: '/status/crowdsec', describe: () => 'LAPI accepted the bouncer key' },
 	{
-		id: 'defectdojo',
-		label: 'DefectDojo',
-		statusUrl: '/status/defectdojo',
-		describe: (d) =>
-			`${n((d.findings as { total?: number } | undefined)?.total)} active findings in ${typeof d.product === 'string' ? d.product : 'the demo product'}`
+		id: 'crowdsec',
+		label: 'CrowdSec',
+		statusUrl: '/status/crowdsec',
+		describe: (d) => `Active blocks · Community ${String(d.community)} · Local ${String(d.local)}`
 	},
+	{ id: 'defectdojo', label: 'DefectDojo', statusUrl: '/status/defectdojo', describe: () => 'DefectDojo metrics are reachable' },
 	{
 		id: 'prometheus',
 		label: 'Prometheus',
