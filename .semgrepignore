@@ -1,0 +1,23 @@
+# Semgrep's built-in default patterns. A repository .semgrepignore replaces the
+# defaults rather than extending them, so they are restated here.
+node_modules/
+build/
+dist/
+vendor/
+.env/
+.venv/
+.tox/
+*.min.js
+.npm/
+.yarn/
+test/
+tests/
+testsuite/
+*_test.go
+.semgrep
+.semgrep_logs/
+
+# renovate-missing-minimum-release-age: updates are taken as soon as they are published
+# while the platform is in development, so renovate.json sets no release age. The wait
+# comes back with production, and this entry goes with it.
+renovate.json

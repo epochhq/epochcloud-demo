@@ -3,21 +3,12 @@
 	"lockFileMaintenance": {
 		"enabled": true
 	},
-	"minimumReleaseAge": "14 days",
-	"minimumReleaseAgeBehaviour": "timestamp-required",
-	"internalChecksFilter": "strict",
-	"vulnerabilityAlerts": {
-		"minimumReleaseAge": "14 days",
-		"minimumReleaseAgeBehaviour": "timestamp-required",
-		"internalChecksFilter": "strict"
-	},
 	"packageRules": [
 		{
 			"description": "Update runtime archive URLs with native Nix hash regeneration.",
 			"matchManagers": ["custom.regex"],
 			"matchFileNames": ["flake.nix"],
 			"matchPackageNames": ["oven-sh/bun", "node"],
-			"minimumReleaseAge": "14 days",
 			"autoReplaceGlobalMatch": true,
 			"constraints": {
 				"nix": "2.36.1"
@@ -35,20 +26,13 @@
 			"description": "Keep tooling on the supported Node LTS line.",
 			"matchPackageNames": ["node"],
 			"matchFileNames": ["package.json", "flake.nix", "Dockerfile"],
-			"allowedVersions": "/^v?26\\./",
-			"minimumReleaseAge": "14 days"
+			"allowedVersions": "/^v?26\\./"
 		},
 		{
 			"description": "Keep canonical versions, runtime archives and the application image in one update.",
 			"matchPackageNames": ["bun", "node", "oven-sh/bun", "oven/bun"],
 			"matchFileNames": ["package.json", "flake.nix", "Dockerfile"],
-			"groupName": "javascript runtimes",
-			"minimumReleaseAge": "14 days"
-		},
-		{
-			"description": "Nix installer tool updates observe the shared release waiting period.",
-			"matchPackageNames": ["containerbase/nix-prebuild"],
-			"minimumReleaseAge": "14 days"
+			"groupName": "javascript runtimes"
 		}
 	],
 	"customManagers": [
