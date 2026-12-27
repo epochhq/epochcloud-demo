@@ -334,6 +334,7 @@ select.input {
 }
 
 .w-full {
+	box-sizing: border-box;
 	width: 100%;
 }
 
