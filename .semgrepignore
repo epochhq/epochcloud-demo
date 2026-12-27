@@ -17,7 +17,9 @@ testsuite/
 .semgrep
 .semgrep_logs/
 
-# renovate-missing-minimum-release-age: updates are taken as soon as they are published
-# while the platform is in development, so renovate.json sets no release age. The wait
-# comes back with production, and this entry goes with it.
+# renovate-missing-minimum-release-age and bun-missing-minimum-release-age: updates are
+# taken as soon as they are published while the platform is in development, so
+# renovate.json and bunfig.toml set no release age. The wait comes back with production,
+# and these entries go with it.
 renovate.json
+bunfig.toml
