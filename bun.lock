@@ -15,7 +15,7 @@
         "ioredis": "6.2.0",
         "nodemailer": "11.4.1",
         "pg": "^8.20.0",
-        "rate-limiter-flexible": "11.9.0",
+        "rate-limiter-flexible": "11.10.0",
       },
       "devDependencies": {
         "@eslint/js": "10.0.1",
@@ -720,7 +720,7 @@
 
     "qified": ["qified@0.13.4", "", { "dependencies": { "hookified": "^3.3.0" } }, "sha512-LaDq8WI96p84Ep/TLtUevOKqrf5SNG1F/tGWIqNvWXpJVUoxED4BFYEs0aPxqDGTkHhp8flRhVzIEiO7F9GOPA=="],
 
-    "rate-limiter-flexible": ["rate-limiter-flexible@11.9.0", "", {}, "sha512-7kxOrFLNGe/swVFTuXin247zvEJiTdod19sgKOYEMeFhuj1/MdCQ1fB+uUWbBnc4PvxxeBpMSqAngmVGq+AV+A=="],
+    "rate-limiter-flexible": ["rate-limiter-flexible@11.10.0", "", {}, "sha512-cmNxJQv4StVMFxFvJKFaeVAZRXgYRK2HTTbxMdBKSCVMz834KPC07cGwjZ2Ue7vWdtZpxwBk7qtebJTC0aCcHw=="],
 
     "react-is": ["react-is@17.0.2", "", {}, "sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w=="],
 
