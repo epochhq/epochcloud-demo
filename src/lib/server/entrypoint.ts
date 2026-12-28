@@ -1,4 +1,4 @@
-import { context, propagation, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
+import { context, propagation, ROOT_CONTEXT, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
 import { config } from './config.js';
 import { upstream } from './http.js';
 import { log } from './logger.js';
@@ -16,20 +16,23 @@ export const entrypointEnabled = (): boolean => !!config.entrypointUrl;
  * it out, do not count it.
  */
 export async function probeEntrypoint(): Promise<void> {
-	return trace.getTracer('epochcloud-demo').startActiveSpan('GET', { kind: SpanKind.CLIENT, attributes: { 'http.request.method': 'GET' } }, async (span) => {
-		try {
-			const headers: Record<string, string> = {};
-			propagation.inject(context.active(), headers);
-			const resp = await upstream(`${config.entrypointUrl}/health`, { headers });
-			span.setAttribute('http.response.status_code', resp.status);
-			await resp.body?.cancel();
-			if (!resp.ok) throw new Error(`the entrypoint answered ${resp.status}`);
-		} catch (err) {
-			span.setStatus({ code: SpanStatusCode.ERROR });
-			log('warn', 'entrypoint probe failed', { error: err instanceof Error ? err.message : String(err) });
-			throw err;
-		} finally {
-			span.end();
-		}
-	});
+	// The scheduler can inherit the request that starts the app. Each probe owns its trace.
+	return trace
+		.getTracer('epochcloud-demo')
+		.startActiveSpan('GET', { kind: SpanKind.CLIENT, attributes: { 'http.request.method': 'GET' } }, ROOT_CONTEXT, async (span) => {
+			try {
+				const headers: Record<string, string> = {};
+				propagation.inject(context.active(), headers);
+				const resp = await upstream(`${config.entrypointUrl}/health`, { headers });
+				span.setAttribute('http.response.status_code', resp.status);
+				await resp.body?.cancel();
+				if (!resp.ok) throw new Error(`the entrypoint answered ${resp.status}`);
+			} catch (err) {
+				span.setStatus({ code: SpanStatusCode.ERROR });
+				log('warn', 'entrypoint probe failed', { error: err instanceof Error ? err.message : String(err) });
+				throw err;
+			} finally {
+				span.end();
+			}
+		});
 }

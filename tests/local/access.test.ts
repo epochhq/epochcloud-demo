@@ -1,4 +1,4 @@
-import { SpanKind } from '@opentelemetry/api';
+import { context, propagation, ROOT_CONTEXT, SpanKind, trace } from '@opentelemetry/api';
 import { beforeEach, expect, it, vi } from 'vite-plus/test';
 import { recordSpans } from './record-spans.js';
 
@@ -115,20 +115,35 @@ it('records one SERVER span for an HTTP request and no additional SERVER span fo
 	}
 });
 
-it('pairs the entrypoint CLIENT span with its receiving SERVER span across trace headers', async () => {
+it('gives each scheduled probe a fresh trace paired with its receiving SERVER span', async () => {
 	const capture = recordSpans();
 	try {
 		sessionFetch.mockImplementation((url: string, init: RequestInit) => {
 			expect(url).toBe('http://demo.test/health');
+			expect(new Headers(init.headers).has('baggage')).toBe(false);
 			return run(event('/health', { headers: init.headers })).done;
 		});
-		await probeEntrypoint();
-		expect(capture.spans).toHaveLength(2);
-		const [server, client] = capture.spans;
-		expect(server).toMatchObject({ name: 'GET /health', kind: SpanKind.SERVER, attributes: { 'http.route': '/health', 'http.response.status_code': 200 } });
-		expect(client).toMatchObject({ name: 'GET', kind: SpanKind.CLIENT, attributes: { 'http.request.method': 'GET', 'http.response.status_code': 200 } });
-		expect(server?.spanContext().traceId).toBe(client?.spanContext().traceId);
-		expect(server?.parentSpanContext).toMatchObject({ spanId: client?.spanContext().spanId, isRemote: true });
+		const firstRequest = trace.getTracer('test').startSpan('first request', { kind: SpanKind.SERVER }, ROOT_CONTEXT);
+		const inherited = propagation.setBaggage(trace.setSpan(ROOT_CONTEXT, firstRequest), propagation.createBaggage({ visitor: { value: 'first' } }));
+		firstRequest.end();
+		await context.with(inherited, async () => {
+			await probeEntrypoint();
+			await probeEntrypoint();
+		});
+
+		expect(capture.spans).toHaveLength(5);
+		const [, firstServer, firstClient, secondServer, secondClient] = capture.spans;
+		for (const [server, client] of [
+			[firstServer, firstClient],
+			[secondServer, secondClient]
+		]) {
+			expect(server).toMatchObject({ name: 'GET /health', kind: SpanKind.SERVER, attributes: { 'http.route': '/health', 'http.response.status_code': 200 } });
+			expect(client).toMatchObject({ name: 'GET', kind: SpanKind.CLIENT, attributes: { 'http.request.method': 'GET', 'http.response.status_code': 200 } });
+			expect(client?.parentSpanContext).toBeUndefined();
+			expect(server?.spanContext().traceId).toBe(client?.spanContext().traceId);
+			expect(server?.parentSpanContext).toMatchObject({ spanId: client?.spanContext().spanId, isRemote: true });
+		}
+		expect(new Set([firstRequest.spanContext().traceId, firstClient?.spanContext().traceId, secondClient?.spanContext().traceId]).size).toBe(3);
 	} finally {
 		await capture.stop();
 	}
