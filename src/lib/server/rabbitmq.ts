@@ -1,3 +1,4 @@
+import { ROOT_CONTEXT, SpanKind, trace } from '@opentelemetry/api';
 import { randomUUID } from 'node:crypto';
 import amqplib, { type ChannelModel, type ConfirmChannel, type ConsumeMessage, type Options, type RecoveringChannelModel } from 'amqplib';
 import { config } from './config.js';
@@ -128,11 +129,23 @@ async function startConsumer(ch: ConfirmChannel, end: () => void): Promise<void>
 			end();
 			return;
 		}
-		rabbitMessagesConsumed.inc();
-		// Acknowledge only after the message is counted: a crash before this
-		// line returns it to the queue instead of losing it.
-		ch.ack(msg);
-		log('info', 'RabbitMQ message consumed');
+		const queue = config.rabbitmq.queue;
+		const span = trace
+			.getTracer('epochcloud-demo')
+			.startSpan(
+				`process ${queue}`,
+				{ kind: SpanKind.CONSUMER, attributes: { 'messaging.system': 'rabbitmq', 'messaging.destination.name': queue, 'messaging.operation.type': 'process' } },
+				ROOT_CONTEXT
+			);
+		try {
+			rabbitMessagesConsumed.inc();
+			// Acknowledge only after the message is counted: a crash before this
+			// line returns it to the queue instead of losing it.
+			ch.ack(msg);
+			log('info', 'RabbitMQ message consumed');
+		} finally {
+			span.end();
+		}
 	};
 	await answer(ch.consume(config.rabbitmq.queue, onMessage, { noAck: false, consumerTag: 'epochcloud-demo-consumer' }));
 	log('info', 'RabbitMQ consumer started', { queue: config.rabbitmq.queue });

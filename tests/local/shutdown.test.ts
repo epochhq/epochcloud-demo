@@ -30,7 +30,7 @@ beforeAll(async () => {
 	const valkey = Promise.withResolvers<void>();
 	initValkey.mockReturnValue(valkey.promise);
 	const url = new globalThis.URL('http://demo.test/metrics');
-	const firstRequest = handle({ event: { url, request: new Request(url) }, resolve: () => new Response('ok') } as never);
+	const firstRequest = handle({ event: { url, request: new Request(url), route: { id: '/metrics' } }, resolve: () => new Response('ok') } as never);
 	await vi.waitFor(() => expect(initValkey).toHaveBeenCalled());
 	whileConnecting = listeners().length;
 	valkey.resolve();

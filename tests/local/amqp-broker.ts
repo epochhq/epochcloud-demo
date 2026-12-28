@@ -47,6 +47,14 @@ export const cancel = (): Buffer => method('BasicCancel', { consumerTag: 'c', no
 export const queueOk = (queue = 'q', messageCount = 0, consumerCount = 0): Buffer => method('QueueDeclareOk', { queue, messageCount, consumerCount }, 1);
 export const getEmpty = (): Buffer => method('BasicGetEmpty', { clusterId: '' }, 1);
 export const consumeOk = (): Buffer => method('BasicConsumeOk', { consumerTag: 'c' }, 1);
+export const delivery = (content: string): Buffer => {
+	const body = Buffer.from(content);
+	return Buffer.concat([
+		method('BasicDeliver', { consumerTag: 'c', deliveryTag: 1, redelivered: false, exchange: '', routingKey: 'q' }, 1),
+		defs.encodeProperties(defs.BasicProperties!, 1, body.length, {}),
+		makeBodyFrame(1, body)
+	]);
+};
 
 export interface BrokerConnection {
 	socket: net.Socket;

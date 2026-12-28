@@ -1,4 +1,6 @@
+import { SpanKind } from '@opentelemetry/api';
 import { beforeEach, expect, it, vi } from 'vite-plus/test';
+import { recordSpans } from './record-spans.js';
 
 vi.mock('#lib/server/config.js', () => ({
 	config: {
@@ -8,6 +10,7 @@ vi.mock('#lib/server/config.js', () => ({
 		environment: 'dev',
 		hostname: 'h',
 		consumerMode: false,
+		entrypointUrl: 'http://demo.test',
 		rybbit: { enabled: false },
 		faro: { enabled: false },
 		otelEndpoint: '',
@@ -27,6 +30,7 @@ import { ANONYMOUS_PREFIXES, ANONYMOUS_ROUTES, SIGN_IN_ROUTES } from '../../src/
 import { HANDLER_WAITS } from '../../src/lib/limits.js';
 import { getSession } from '../../src/lib/server/session.js';
 import { httpRequestsTotal } from '../../src/lib/server/metrics.js';
+import { probeEntrypoint } from '../../src/lib/server/entrypoint.js';
 
 // Sign-in is decided once, in the `handle` hook. These tests drive the real hook
 // over every route module in the tree, so a new route is closed until it is
@@ -54,17 +58,27 @@ const sessionFetch = vi.fn();
 vi.stubGlobal('fetch', sessionFetch);
 
 let nextClient = 0;
-function event(pathname: string, init: { method?: string; cookie?: string; type?: string; client?: string } = {}) {
-	const headers: Record<string, string> = {};
-	if (init.cookie) headers.cookie = init.cookie;
-	if (init.type) headers['content-type'] = init.type;
+function event(
+	pathname: string,
+	init: { method?: string; cookie?: string; type?: string; client?: string; headers?: HeadersInit; isSubRequest?: boolean } = {}
+) {
+	const headers = new Headers(init.headers);
+	if (init.cookie) headers.set('cookie', init.cookie);
+	if (init.type) headers.set('content-type', init.type);
 	const request = new Request(`http://demo.test${pathname}`, {
 		method: init.method ?? 'GET',
 		headers,
 		body: init.method && init.method !== 'GET' ? '' : undefined
 	});
 	const client = init.client ?? `client-${nextClient++}`;
-	return { url: new globalThis.URL(request.url), request, getClientAddress: () => client, locals: {} as Record<string, unknown> };
+	return {
+		url: new globalThis.URL(request.url),
+		request,
+		route: { id: pathname },
+		isSubRequest: init.isSubRequest ?? false,
+		getClientAddress: () => client,
+		locals: {} as Record<string, unknown>
+	};
 }
 const run = (e: ReturnType<typeof event>) => {
 	const resolve = vi.fn(async () => new Response('ok'));
@@ -83,6 +97,42 @@ function sessionFor(user: { id: string; verified: boolean } | null) {
 }
 
 beforeEach(() => sessionFor(null));
+
+it('records one SERVER span for an HTTP request and no additional SERVER span for a subrequest', async () => {
+	const capture = recordSpans();
+	try {
+		expect((await run(event('/health')).done).status).toBe(200);
+		expect((await run(event('/health', { isSubRequest: true })).done).status).toBe(200);
+		expect(capture.spans.map(({ name, kind, attributes }) => ({ name, kind, attributes }))).toEqual([
+			{
+				name: 'GET /health',
+				kind: SpanKind.SERVER,
+				attributes: { 'http.request.method': 'GET', 'http.route': '/health', 'http.response.status_code': 200 }
+			}
+		]);
+	} finally {
+		await capture.stop();
+	}
+});
+
+it('pairs the entrypoint CLIENT span with its receiving SERVER span across trace headers', async () => {
+	const capture = recordSpans();
+	try {
+		sessionFetch.mockImplementation((url: string, init: RequestInit) => {
+			expect(url).toBe('http://demo.test/health');
+			return run(event('/health', { headers: init.headers })).done;
+		});
+		await probeEntrypoint();
+		expect(capture.spans).toHaveLength(2);
+		const [server, client] = capture.spans;
+		expect(server).toMatchObject({ name: 'GET /health', kind: SpanKind.SERVER, attributes: { 'http.route': '/health', 'http.response.status_code': 200 } });
+		expect(client).toMatchObject({ name: 'GET', kind: SpanKind.CLIENT, attributes: { 'http.request.method': 'GET', 'http.response.status_code': 200 } });
+		expect(server?.spanContext().traceId).toBe(client?.spanContext().traceId);
+		expect(server?.parentSpanContext).toMatchObject({ spanId: client?.spanContext().spanId, isRemote: true });
+	} finally {
+		await capture.stop();
+	}
+});
 
 it('lists exactly the anonymous routes the tree is meant to have', () => {
 	expect(modules.filter((path) => ANONYMOUS_ROUTES.includes(path) || ANONYMOUS_PREFIXES.some((prefix) => path.startsWith(prefix))).sort()).toEqual(ANONYMOUS);

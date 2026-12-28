@@ -1,3 +1,4 @@
+import { context, propagation, SpanKind, SpanStatusCode, trace } from '@opentelemetry/api';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { config } from '#lib/server/config.js';
 import { log } from '#lib/server/logger.js';
@@ -129,7 +130,7 @@ function withSecurityHeaders(response: Response): Response {
 // Routes allowed in consumer mode
 const consumerAllowedPaths = new Set(['/health', '/metrics']);
 
-export const handle: Handle = async ({ event, resolve }) => {
+const handleRequest: Handle = async ({ event, resolve }) => {
 	await init();
 
 	const { pathname } = event.url;
@@ -198,4 +199,34 @@ export const handle: Handle = async ({ event, resolve }) => {
 		log('error', 'request error', { method, path, error: String(err) });
 		throw err;
 	}
+};
+
+export const handle: Handle = ({ event, resolve }) => {
+	if (event.isSubRequest) return handleRequest({ event, resolve });
+
+	const { method, headers } = event.request;
+	const route = event.route.id;
+	// SvelteKit's own request span is INTERNAL. The SERVER span must be a
+	// direct child of the remote caller so the service graph can pair them.
+	const parent = propagation.extract(context.active(), Object.fromEntries(headers));
+	return trace
+		.getTracer('epochcloud-demo')
+		.startActiveSpan(
+			route ? `${method} ${route}` : method,
+			{ kind: SpanKind.SERVER, attributes: { 'http.request.method': method, 'http.route': route ?? undefined } },
+			parent,
+			async (span) => {
+				try {
+					const response = await handleRequest({ event, resolve });
+					span.setAttribute('http.response.status_code', response.status);
+					if (response.status >= 500) span.setStatus({ code: SpanStatusCode.ERROR });
+					return response;
+				} catch (err) {
+					span.setStatus({ code: SpanStatusCode.ERROR });
+					throw err;
+				} finally {
+					span.end();
+				}
+			}
+		);
 };

@@ -78,7 +78,13 @@ async function submit(pathname: string, fields: Record<string, string> = {}): Pr
 		headers: { 'content-type': 'application/x-www-form-urlencoded', ...(jar ? { cookie: jar } : {}) },
 		body: new URLSearchParams(fields).toString()
 	});
-	const event = { url: new globalThis.URL(request.url), request, getClientAddress: () => '198.51.100.4', locals: {} as Record<string, unknown> };
+	const event = {
+		url: new globalThis.URL(request.url),
+		request,
+		route: { id: pathname },
+		getClientAddress: () => '198.51.100.4',
+		locals: {} as Record<string, unknown>
+	};
 	const resolve = async () => routes[`/src/routes${pathname}/+server.ts`]!.POST!(event as never);
 	const response = await handle({ event, resolve } as never);
 	for (const cookie of response.headers.getSetCookie()) jar = cookie.split(';')[0]!.endsWith('=') ? '' : cookie.split(';')[0]!;

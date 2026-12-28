@@ -1,5 +1,7 @@
+import { SpanKind } from '@opentelemetry/api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { Broker, cancel, channelClose, connectionClose, consumeOk, queueOk } from './amqp-broker.js';
+import { Broker, cancel, channelClose, connectionClose, consumeOk, delivery, queueOk } from './amqp-broker.js';
+import { recordSpans } from './record-spans.js';
 
 // The app's RabbitMQ client and the real amqplib, against a broker that can
 // misbehave. Whatever ends or stalls a connection, the client has to open the
@@ -91,6 +93,35 @@ it('keeps a web pod healthy without a subscription', async () => {
 	expect(broker.connections[0]?.received).not.toContain('BasicConsume');
 	expect(rabbit.isConsuming()).toBe(false);
 	expect(await health()).toBe(200);
+});
+
+it('records a CONSUMER span for an acknowledged delivery, with no message content in its attributes', async () => {
+	const capture = recordSpans();
+	try {
+		const connected = Promise.withResolvers<void>();
+		gauge.mockImplementation((value: number) => {
+			if (value === 1) connected.resolve();
+		});
+		const acknowledged = Promise.withResolvers<void>();
+		broker.script = (_connection, received) => {
+			if (received === 'BasicAck') acknowledged.resolve();
+			return undefined;
+		};
+		await rabbit.initRabbitMQ();
+		await connected.promise;
+		broker.connections[0]!.socket.write(delivery('a demo message'));
+		await acknowledged.promise;
+		expect(capture.spans.map(({ name, kind, attributes }) => ({ name, kind, attributes }))).toEqual([
+			{
+				name: 'process q',
+				kind: SpanKind.CONSUMER,
+				attributes: { 'messaging.system': 'rabbitmq', 'messaging.destination.name': 'q', 'messaging.operation.type': 'process' }
+			}
+		]);
+	} finally {
+		gauge.mockReset();
+		await capture.stop();
+	}
 });
 
 describe('subscribes again', () => {
