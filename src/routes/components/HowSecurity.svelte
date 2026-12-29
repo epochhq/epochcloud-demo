@@ -99,7 +99,7 @@
 
 	{#snippet note()}
 		Five layers, each independent. Identity and secrets gate access, the mesh encrypts and segments every hop, supply-chain gates stop unsigned or unattested
-		images at admission, runtime sensors watch live workloads, and every signal lands in DefectDojo for triage on an SLA.
+		images at admission, runtime sensors watch live workloads, and DefectDojo tracks security findings and their resolution deadlines.
 	{/snippet}
 </FlowCard>
 
