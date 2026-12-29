@@ -17,6 +17,7 @@
 		'Traefik + cert-manager + trust-manager',
 		'Cloudflare Zero Trust',
 		'Keycloak SSO',
+		'Warpgate (recorded admin access)',
 		'oauth2-proxy',
 		'Longhorn Storage',
 		'CloudNativePG',

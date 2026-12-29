@@ -6,6 +6,7 @@
 		{ name: 'Gatus', sub: 'status', desc: 'Status & Uptime' },
 		{ name: 'Headlamp', sub: 'headlamp', desc: 'K8s Dashboard' },
 		{ name: 'Keycloak', sub: 'auth', desc: 'Identity Provider' },
+		{ name: 'Warpgate', sub: 'warpgate', desc: 'Admin Sign-In' },
 		{ name: 'ArgoCD', sub: 'argocd', desc: 'GitOps Delivery' },
 		{ name: 'Traefik', sub: 'traefik', desc: 'Ingress Proxy' },
 		{ name: 'Harbor', sub: 'registry', desc: 'Container Registry' },
