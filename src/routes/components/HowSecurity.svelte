@@ -24,6 +24,7 @@
 				{ name: 'Cloudflare edge', sub: 'proxy + WAF' },
 				{ name: 'OpenBao', sub: 'secrets vault' },
 				{ name: 'External Secrets', sub: 'vault sync' },
+				{ name: 'vault-config-operator', sub: 'vault roles from Git' },
 				{ name: 'SOPS + age', sub: 'encrypted at rest' }
 			]
 		},
