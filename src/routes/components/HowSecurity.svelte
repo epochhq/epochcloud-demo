@@ -19,7 +19,7 @@
 			accent: 'blue',
 			items: [
 				{ name: 'Keycloak', sub: 'SSO / OIDC' },
-				{ name: 'Warpgate', sub: 'Recorded admin access' },
+				{ name: 'Warpgate', sub: 'recorded admin sessions' },
 				{ name: 'oauth2-proxy', sub: 'ForwardAuth' },
 				{ name: 'Cloudflare edge', sub: 'proxy + WAF' },
 				{ name: 'OpenBao', sub: 'secrets vault' },
